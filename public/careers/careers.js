@@ -1,3 +1,5 @@
+import { supabaseRequest } from "/supabase.js";
+
 const form = document.querySelector("#career-form");
 const fields = document.querySelector("#application-fields");
 const feedback = document.querySelector("#career-feedback");
@@ -5,9 +7,6 @@ const submit = document.querySelector("#career-submit");
 const position = form.elements.position;
 const experience = form.elements.experience;
 const years = form.elements.years;
-const resume = form.elements.resume;
-const resumeName = document.querySelector("#resume-name");
-const removeResume = document.querySelector("#remove-resume");
 
 const jobList = document.querySelector("#job-list");
 const jobStatus = document.querySelector("#job-status");
@@ -92,10 +91,10 @@ function renderJobs(items) {
 
 async function loadJobs() {
   try {
-    const response = await fetch(new URL("./jobs.json", import.meta.url));
-    if (!response.ok) throw new Error("Job listings are unavailable");
-    const { items } = await response.json();
-    if (!Array.isArray(items)) throw new Error("Invalid job listings");
+    const items = await supabaseRequest("job_listings", { query: {
+      select: "id,title,status,location,description,requirements,employment,experience",
+      order: "sort_order.asc,id.asc",
+    } });
     renderJobs(items);
   } catch {
     jobStatus.textContent =
@@ -141,7 +140,7 @@ function showError(field, message) {
 }
 
 function validateField(field) {
-  if (field.disabled || field === resume || !field.id) return true;
+  if (field.disabled || !field.id) return true;
 
   let message = "";
   const missing =
@@ -169,62 +168,6 @@ function validateField(field) {
   return !message;
 }
 
-async function checkResume(file) {
-  const extension = file.name.split(".").at(-1).toLowerCase();
-  if (!["pdf", "doc", "docx"].includes(extension))
-    return "Choose a PDF, DOC or DOCX file.";
-  if (file.size > 5 * 1024 * 1024) return "Choose a file no larger than 5 MB.";
-  if (!file.size) return "The selected file is empty. Choose another file.";
-
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const decoder = new TextDecoder("windows-1252");
-  const header = decoder.decode(bytes.subarray(0, 8));
-  const doc = [208, 207, 17, 224, 161, 177, 26, 225];
-  const archive =
-    extension === "docx" && bytes[0] === 80 && bytes[1] === 75
-      ? decoder.decode(bytes)
-      : "";
-  const valid =
-    (extension === "pdf" && header.startsWith("%PDF-")) ||
-    (extension === "doc" &&
-      doc.every((byte, index) => bytes[index] === byte)) ||
-    (archive.includes("word/document.xml") &&
-      archive.includes("[Content_Types].xml"));
-  return valid
-    ? ""
-    : "The file doesn’t match its extension. Choose a valid PDF, DOC or DOCX.";
-}
-
-let resumeCheck = Promise.resolve(true);
-
-function updateResume() {
-  const file = resume.files[0];
-  removeResume.hidden = !file;
-  resumeName.hidden = !file;
-  resumeName.textContent = file ? "Checking " + file.name + "…" : "";
-  showError(resume, "");
-
-  if (!file) {
-    resumeCheck = Promise.resolve(true);
-    return;
-  }
-  resumeCheck = checkResume(file)
-    .catch(() => "This file could not be read. Choose another file.")
-    .then((message) => {
-      if (resume.files[0] === file) {
-        resumeName.textContent = "Selected file: " + file.name;
-        showError(resume, message);
-      }
-      return !message;
-    });
-}
-
-resume.addEventListener("change", updateResume);
-removeResume.addEventListener("click", () => {
-  resume.value = "";
-  updateResume();
-  resume.focus();
-});
 experience.addEventListener("change", syncExperience);
 form.addEventListener("focusout", (event) => {
   if (event.target.matches('input:not([type="file"]), textarea, select'))
@@ -243,11 +186,6 @@ form.addEventListener("submit", async (event) => {
   submit.disabled = true;
   submit.setAttribute("aria-busy", "true");
   try {
-    let pendingCheck;
-    do {
-      pendingCheck = resumeCheck;
-      await pendingCheck;
-    } while (pendingCheck !== resumeCheck);
     for (const field of form.querySelectorAll("input, textarea, select"))
       validateField(field);
     const invalid = form.querySelector('[aria-invalid="true"]');
@@ -256,11 +194,30 @@ form.addEventListener("submit", async (event) => {
       feedback.hidden = false;
       invalid.focus();
     } else {
-      feedback.textContent =
-        "Your application passed the form checks. Online submissions are unavailable, so your details and résumé were not sent or saved.";
+      const data = new FormData(form);
+      const details = Object.fromEntries(
+        ["city", "zip", "employment", "location", "availability", "experience",
+          "years", "introduction", "motivation", "comments"]
+          .map((key) => [key, data.get(key)?.trim() || ""]),
+      );
+      await supabaseRequest("job_applications", { data: {
+        applicant_name: data.get("full-name").trim(),
+        email: data.get("email").trim(),
+        phone: data.get("phone").trim(),
+        position: data.get("position") === "general" ? null : data.get("position"),
+        application_data: details,
+        privacy_consent: data.has("privacy"),
+      } });
+      form.reset();
+      syncExperience();
+      feedback.textContent = "Thank you. Your application has been submitted.";
       feedback.hidden = false;
       feedback.focus();
     }
+  } catch {
+    feedback.textContent = "Your application could not be confirmed. Please try again.";
+    feedback.hidden = false;
+    feedback.focus();
   } finally {
     submit.disabled = false;
     submit.removeAttribute("aria-busy");
@@ -269,5 +226,4 @@ form.addEventListener("submit", async (event) => {
 
 fields.disabled = false;
 syncExperience();
-updateResume();
 void loadJobs();
