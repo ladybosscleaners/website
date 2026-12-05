@@ -16,17 +16,23 @@ Local preview: `python -m http.server 8000 --directory public`, then open http:/
 
 ## Publishing a testimonial
 
-Verify that the review came from a customer and get their permission to publish
-the review and display name. Add an entry to `public/testimonials/reviews.json`
-in a pull request with `approved: true`, `name`, `service`, `text`, and an
-integer `rating` from 1 to 5.
+In Supabase Table Editor, open `testimonials` and verify the pending submission
+came from a customer. Confirm permission to publish, enter the customer's first
+name and last initial in `display_name`, and change `status` to `approved`.
 
 With separate permission to publish a customer's photo, add the image to
-`public/testimonials/photos/` and set `photoConsent: true` and `photo` to
+`public/testimonials/photos/` and set `photo_consent: true` and `image_path` to
 its URL (for example, `/testimonials/photos/customer-photo.webp`). Use a JPG,
 PNG, or WebP with a filename made of letters, numbers, underscores, or hyphens.
 Keep pending reviews, contact information, consent records, and unapproved
 photos out of the public repository.
+
+## Hiring
+
+Manage the Careers listings in Supabase's `job_listings` table. Use `draft`
+for unpublished roles, `example` for example roles, and `open` for active
+vacancies. General and role-specific applications appear in the private
+`job_applications` table. The online form accepts text applications.
 
 ## Domain
 
@@ -44,5 +50,5 @@ GitHub Pages redirects `ladybosscleaners.com` to `www.ladybosscleaners.com` and 
 
 ## Notes
 
-- Booking forms and the careers form are client-side only; no backend sends emails yet.
+- Booking forms are client-side previews. Review and career submissions are stored in Supabase and do not send email notifications.
 - The site links to ladybosscleaners@outlook.com for direct email enquiries.

@@ -82,21 +82,13 @@ After merging to `main`:
 
 - **Booking forms** (homepage, contacts, service and city pages): client-side validation only;
   they show a "Demo request preview…" message. No backend is connected.
-- **Careers** (`/careers/`): 4 roles from `careers/jobs.json`; the application form is
-  intentionally not submitted anywhere yet.
+- **Careers** (`/careers/`): listings are read from Supabase `job_listings`.
+  Text applications are submitted to the private `job_applications` table.
 - **Reviews**: the nav "Reviews" link goes to the homepage section `/#reviews`.
-- **Testimonials (`/testimonials/`)**: **not built or deployed anywhere yet**, so it returns 404.
-  It isn't in this repo, in any branch of `zeejaylab-website`, or on creativedev.store. Earlier
-  work existed only locally (`testimonials/index.html` expecting `./testimonials.js`, plus a
-  local Python review flow in `serve_local.py` / `testimonials_local.py`). Python can't run on
-  GitHub Pages. To ship it:
-  1. Add `public/testimonials/index.html` and `public/testimonials/testimonials.js` with
-     root-relative paths.
-  2. Display: render approved reviews from a static file such as
-     `public/testimonials/reviews.json`, which is edited by PR.
-  3. Submissions (optional): post to an external form service (Formspree, Web3Forms or similar)
-     and moderate manually; never auto-publish user input. Don't put API secrets in this repo.
-  4. If needed, link it from the nav in `public/app.js`, the same way `/careers/` is injected.
+- **Testimonials** (`/testimonials/`): Supabase stores submissions as pending
+  and returns only approved, consented reviews to website visitors.
+- **Supabase schema**: `supabase/migrations/001_live_content.sql` provisions the
+  tables and their public permissions. Only the publishable key is used on the site.
 
 ## Email
 

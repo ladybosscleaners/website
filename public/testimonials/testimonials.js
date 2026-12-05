@@ -1,3 +1,5 @@
+import { supabaseRequest } from "/supabase.js";
+
 const reviewStatus = document.querySelector('#review-status');
 const reviewList = document.querySelector('#review-list');
 const reviewCard = document.querySelector('#review-card');
@@ -22,12 +24,20 @@ function renderReview(review) {
 
 async function loadReviews() {
   try {
-    const response = await fetch('/testimonials/reviews.json');
-    if (!response.ok) throw new Error('Reviews request failed');
-
-    const reviews = (await response.json()).filter((review) => (
-      review?.approved === true
-      && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5
+    const rows = await supabaseRequest("testimonials", { query: {
+      select: "display_name,service_type,rating,review,photo_consent,image_path",
+      order: "created_at.desc",
+      limit: "100",
+    } });
+    const reviews = rows.map((row) => ({
+      name: row.display_name,
+      service: row.service_type,
+      rating: row.rating,
+      text: row.review,
+      photoConsent: row.photo_consent,
+      photo: row.image_path,
+    })).filter((review) => (
+      Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5
       && typeof review.name === 'string' && review.name.trim()
       && typeof review.service === 'string' && review.service.trim()
       && typeof review.text === 'string' && review.text.trim()
@@ -45,3 +55,32 @@ async function loadReviews() {
 }
 
 loadReviews();
+
+
+
+const form = document.querySelector("#review-form");
+const feedback = document.querySelector("#review-feedback");
+const submit = form.querySelector("button");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (submit.disabled) return;
+  submit.disabled = true;
+  feedback.textContent = "Sending your review…";
+  const fields = new FormData(form);
+  try {
+    await supabaseRequest("testimonials", { data: {
+      customer_name: fields.get("name").trim(),
+      customer_email: fields.get("email").trim(),
+      service_type: fields.get("service").trim(),
+      rating: Number(fields.get("rating")),
+      review: fields.get("review").trim(),
+      review_consent: fields.has("consent"),
+    } });
+    form.reset();
+    feedback.textContent = "Thank you. Your review was submitted for verification.";
+  } catch {
+    feedback.textContent = "Your review could not be confirmed. Please try again.";
+  } finally {
+    submit.disabled = false;
+  }
+});

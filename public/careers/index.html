@@ -336,7 +336,7 @@
         <p id="job-status" role="status">Loading job listings…</p>
         <noscript
           ><p>
-            Enable JavaScript to see job listings and preview the application.
+            Enable JavaScript to see job listings and apply online.
           </p></noscript
         >
         <div class="job-grid" id="job-list"></div>
@@ -781,10 +781,8 @@
               you’re available.
             </p>
             <div class="application-notice" id="application-notice">
-              <strong>Online submissions are currently unavailable.</strong>
               <p>
-                Use sample information to try the form. For recruitment
-                questions, email
+                For recruitment questions, email
                 <a href="mailto:ladybosscleaners@outlook.com"
                   >ladybosscleaners@outlook.com</a
                 >.
@@ -794,7 +792,6 @@
           <form
             id="career-form"
             method="post"
-            enctype="multipart/form-data"
             novalidate
             aria-describedby="application-notice"
           >
@@ -984,31 +981,6 @@
                   <p class="field-error" id="comments-error" hidden></p>
                 </div>
               </div>
-              <h3>Résumé</h3>
-              <div class="resume-box">
-                <label for="resume">Choose a résumé (optional)</label>
-                <p id="resume-hint" class="form-help">
-                  PDF, DOC or DOCX up to 5 MB. Choose another file to replace
-                  your selection.
-                </p>
-                <input
-                  type="file"
-                  name="resume"
-                  id="resume"
-                  accept=".pdf,.doc,.docx"
-                  aria-describedby="resume-hint resume-error"
-                />
-                <p id="resume-name" aria-live="polite" hidden></p>
-                <button
-                  type="button"
-                  class="career-text-button"
-                  id="remove-resume"
-                  hidden
-                >
-                  Remove résumé
-                </button>
-                <p id="resume-error" class="field-error" hidden></p>
-              </div>
               <div class="career-consent">
                 <input
                   type="checkbox"
@@ -1050,12 +1022,11 @@
           <details name="career-questions">
             <summary>How can I apply for a job at Ladyboss Cleaners?</summary>
             <p>
-              Use the <a href="#application">application form</a> when online
-              submissions are available. In the meantime, email
+              Use the <a href="#application">application form</a>. For questions,
+              email
               <a href="mailto:ladybosscleaners@outlook.com"
                 >ladybosscleaners@outlook.com</a
-              >
-              to ask how to apply.
+              >.
             </p>
           </details>
           <details name="career-questions">

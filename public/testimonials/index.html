@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/testimonials/testimonials.css">
     <script defer src="/app.js"></script>
-    <script defer src="/testimonials/testimonials.js"></script>
+    <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
+    <script type="module" src="/testimonials/testimonials.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -59,6 +60,30 @@
             <blockquote class="review-text"></blockquote>
           </article>
         </template>
+      </section>
+      <section aria-labelledby="share-heading">
+        <h2 id="share-heading">Share your experience</h2>
+        <p>We verify customer reviews before publishing. Your email stays private.</p>
+        <form id="review-form">
+          <label>Name<input name="name" autocomplete="name" required maxlength="100"></label>
+          <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+          <label>Cleaning service<input name="service" required maxlength="80"></label>
+          <label>Rating
+            <select name="rating" required>
+              <option value="">Choose a rating</option>
+              <option value="5">5 stars</option>
+              <option value="4">4 stars</option>
+              <option value="3">3 stars</option>
+              <option value="2">2 stars</option>
+              <option value="1">1 star</option>
+            </select>
+          </label>
+          <label class="wide">Review<textarea name="review" required maxlength="1500"></textarea></label>
+          <label class="wide"><input name="consent" type="checkbox" required> I agree to publication of my approved review with my first name and last initial.</label>
+          <p class="wide"><a href="/privacy-policy/">Privacy policy</a></p>
+          <button type="submit">Submit review</button>
+          <output id="review-feedback" aria-live="polite"></output>
+        </form>
       </section>
     </main>
     <footer>
