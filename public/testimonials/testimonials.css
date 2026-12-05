@@ -50,6 +50,12 @@
   margin: 0;
 }
 
+.review-city {
+  margin: 2px 0 0;
+  color: var(--career-muted);
+  font-size: 0.9rem;
+}
+
 .review-photo {
   flex: none;
   padding: 0;

@@ -1,5 +1,7 @@
 import { supabaseRequest } from "/supabase.js";
 
+const STORAGE_PUBLIC_BASE =
+  "https://eelyfumdhmbepgdrymwl.supabase.co/storage/v1/object/public/testimonial-photos/";
 const PAGE_SIZE = 6;
 const reviewControls = document.querySelector("#review-controls");
 const reviewService = document.querySelector("#review-service");
@@ -20,6 +22,24 @@ const ratingInputs = [...document.querySelectorAll('input[name="rating"]')];
 let allReviews = [];
 let filteredReviews = [];
 let visibleCount = PAGE_SIZE;
+
+function resolvePhotoUrl(imageUrl, imagePath) {
+  if (
+    typeof imageUrl === "string" &&
+    /^https:\/\/eelyfumdhmbepgdrymwl\.supabase\.co\/storage\/v1\/object\/public\//.test(imageUrl)
+  ) {
+    return imageUrl;
+  }
+  if (typeof imagePath === "string") {
+    if (/^\/testimonials\/photos\/[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(imagePath)) {
+      return imagePath;
+    }
+    if (/^(?:admin|submissions)\/[0-9a-f]+\.jpg$/i.test(imagePath)) {
+      return `${STORAGE_PUBLIC_BASE}${imagePath}`;
+    }
+  }
+  return null;
+}
 
 function formatDate(isoString) {
   const parsed = new Date(isoString);
@@ -78,13 +98,14 @@ function renderReviews() {
     const card = reviewCard.content.firstElementChild.cloneNode(true);
     card.querySelector(".review-name").textContent = review.name;
 
+    const cityEl = card.querySelector(".review-city");
+    if (cityEl && review.city) {
+      cityEl.textContent = review.city;
+      cityEl.hidden = false;
+    }
+
     const photoBtn = card.querySelector(".review-photo");
-    if (
-      review.photoConsent === true &&
-      typeof review.photo === "string" &&
-      (/^\/testimonials\/photos\/[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(review.photo) ||
-        /^https:\/\/eelyfumdhmbepgdrymwl\.supabase\.co\/storage\/v1\/object\/public\//.test(review.photo))
-    ) {
+    if (review.photoConsent === true && review.photo) {
       const img = photoBtn.querySelector("img");
       img.src = review.photo;
       img.alt = `Photo shared by ${review.name}`;
@@ -121,24 +142,40 @@ function applyFilter() {
   renderReviews();
 }
 
-async function loadReviews() {
+async function fetchApprovedRows() {
   try {
-    const rows = await supabaseRequest("testimonials", {
+    return await supabaseRequest("testimonials", {
+      query: {
+        select:
+          "display_name,customer_location,service_type,rating,review,photo_consent,image_path,image_url,review_date,created_at",
+        order: "review_date.desc,created_at.desc",
+        limit: "100",
+      },
+    });
+  } catch {
+    return await supabaseRequest("testimonials", {
       query: {
         select: "display_name,service_type,rating,review,photo_consent,image_path,created_at",
         order: "created_at.desc",
         limit: "100",
       },
     });
+  }
+}
+
+async function loadReviews() {
+  try {
+    const rows = await fetchApprovedRows();
     allReviews = rows
       .map((row) => ({
         name: row.display_name,
+        city: row.customer_location || "",
         service: row.service_type,
         rating: row.rating,
         text: row.review,
         photoConsent: row.photo_consent,
-        photo: row.image_path,
-        date: row.created_at,
+        photo: resolvePhotoUrl(row.image_url, row.image_path),
+        date: row.review_date || row.created_at,
       }))
       .filter(
         (review) =>
