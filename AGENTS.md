@@ -100,8 +100,7 @@ After merging to `main`:
 
 ## Email
 
-`info@ladybosscleaners.com` is linked on the site, but no mailbox or MX records exist yet.
-Set up Spacemail (or another provider) at Spaceship before relying on it.
+`ladybosscleaners@outlook.com` is the site contact address. The booking and careers forms do not send email.
 
 ## Access
 
