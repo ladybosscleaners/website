@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "id": "residential-cleaning",
+      "title": "Residential Cleaning Specialist",
+      "status": "example",
+      "location": "Chicago, IL & surrounding suburbs",
+      "description": "Help maintain clean, orderly homes with consistent attention to detail.",
+      "requirements": [
+        "Clean living areas, kitchens and bathrooms.",
+        "Reset rooms with care for clients’ belongings.",
+        "Check finished rooms for missed details."
+      ]
+    },
+    {
+      "id": "commercial-cleaning",
+      "title": "Commercial Cleaning Specialist",
+      "status": "example",
+      "location": "Chicago, IL & surrounding suburbs",
+      "description": "Care for offices and shared areas so they’re ready for the people who use them.",
+      "requirements": [
+        "Clean offices, reception areas and shared spaces.",
+        "Follow site instructions for sanitation and floor care.",
+        "Communicate any issues with the site contact."
+      ]
+    },
+    {
+      "id": "post-construction-cleaning",
+      "title": "Post-Construction Cleaning Specialist",
+      "status": "example",
+      "location": "Chicago, IL & surrounding suburbs",
+      "description": "Help prepare newly renovated or constructed properties for use.",
+      "requirements": [
+        "Remove fine dust and cleaning-safe residue.",
+        "Detail floors, fixtures and completed surfaces.",
+        "Check that cleaned spaces are ready for handoff."
+      ]
+    },
+    {
+      "id": "cleaning-team-supervisor",
+      "title": "Cleaning Team Supervisor",
+      "status": "example",
+      "location": "Chicago, IL & surrounding suburbs",
+      "description": "Coordinate cleaning assignments and support consistent work across a site.",
+      "requirements": [
+        "Coordinate assignments and keep the team informed.",
+        "Inspect completed work for quality.",
+        "Help resolve day-to-day issues on the job."
+      ]
+    }
+  ]
+}
