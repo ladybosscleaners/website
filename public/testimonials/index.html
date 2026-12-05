@@ -3,17 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Read verified customer testimonials for Ladyboss Cleaners in Chicago and the surrounding suburbs.">
+    <meta name="description" content="Read verified customer testimonials and share your experience with Ladyboss Cleaners in Chicago and the surrounding suburbs.">
+    <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
     <title>Customer Testimonials | Ladyboss Cleaners</title>
     <link rel="icon" type="image/png" sizes="48x48" href="/Assets/favicon.png">
     <link rel="canonical" href="https://www.ladybosscleaners.com/testimonials/">
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/careers/careers.css">
     <link rel="stylesheet" href="/testimonials/testimonials.css">
     <script defer src="/app.js"></script>
-    <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
     <script type="module" src="/testimonials/testimonials.js"></script>
   </head>
-  <body>
+  <body class="careers-page testimonials-page">
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <a class="brand" href="/">
@@ -34,56 +35,91 @@
       </nav>
       <a class="button" href="/#booking">Book a clean</a>
     </header>
-    <main id="main">
-      <div class="testimonials-intro">
-        <h1>Customer <em>testimonials</em></h1>
-        <p>Hear from customers who have used Ladyboss Cleaners in Chicago and the surrounding suburbs.</p>
-      </div>
-      <section aria-labelledby="reviews-heading">
-        <h2 id="reviews-heading">Customer reviews</h2>
-        <p id="review-status" role="status" class="review-status"></p>
-        <noscript>Enable JavaScript to view customer reviews.</noscript>
-        <div id="review-list" class="review-list"></div>
+    <main id="main" class="career-main">
+      <section class="career-hero" aria-labelledby="page-title">
+        <div class="career-hero-copy">
+          <small>Customer testimonials</small>
+          <h1 id="page-title">Real People. <em>Real Experiences.</em></h1>
+          <p>Discover what our customers have to say about their experience with Ladyboss Cleaners. Your trust and satisfaction inspire us to deliver our best every day.</p>
+          <div class="career-actions"><a class="button" href="#share">Share Your Experience</a></div>
+        </div>
+        <figure class="career-hero-visual testimonials-hero">
+          <img src="/careers/images/residential.jpg" width="900" height="1350" alt="Two cleaning professionals tidying a living room" fetchpriority="high">
+        </figure>
+      </section>
+
+      <section class="career-section" id="customer-reviews" aria-labelledby="reviews-title">
+        <h2 id="reviews-title">Customer reviews</h2>
+        <div class="review-controls" id="review-controls" hidden>
+          <label for="review-service">Filter by cleaning service</label>
+          <select id="review-service"><option value="">All services</option></select>
+        </div>
+        <p id="review-status" class="review-empty" role="status">Verified customer reviews will appear here as they’re approved.</p>
+        <noscript><p class="review-empty">Enable JavaScript to view verified customer reviews.</p></noscript>
+        <div id="review-grid" class="review-grid"></div>
+        <button id="more-reviews" type="button" hidden>Load more reviews</button>
         <template id="review-card">
-          <article class="review-card">
-            <div class="review-customer">
-              <img class="review-photo" width="56" height="56" loading="lazy" alt="" hidden>
-              <div>
-                <h3 class="review-name"></h3>
-                <p class="review-service"></p>
-              </div>
+          <article class="career-card review-card">
+            <div class="review-author">
+              <button class="review-photo" type="button" hidden><img alt="" width="56" height="56" loading="lazy"></button>
+              <div><h3 class="review-name"></h3></div>
             </div>
-            <p class="review-rating">
-              <span class="review-stars" aria-hidden="true"></span>
-              <span class="review-score"></span>
-            </p>
-            <blockquote class="review-text"></blockquote>
+            <p class="review-rating"></p>
+            <p class="review-text"></p>
+            <p class="review-meta"><span class="review-service"></span><time></time></p>
           </article>
         </template>
+        <dialog id="photo-lightbox" aria-label="Customer photo">
+          <button id="close-photo" type="button">Close photo</button>
+          <img alt="">
+        </dialog>
       </section>
-      <section aria-labelledby="share-heading">
-        <h2 id="share-heading">Share your experience</h2>
-        <p>We verify customer reviews before publishing. Your email stays private.</p>
-        <form id="review-form">
-          <label>Name<input name="name" autocomplete="name" required maxlength="100"></label>
-          <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
-          <label>Cleaning service<input name="service" required maxlength="80"></label>
-          <label>Rating
-            <select name="rating" required>
-              <option value="">Choose a rating</option>
-              <option value="5">5 stars</option>
-              <option value="4">4 stars</option>
-              <option value="3">3 stars</option>
-              <option value="2">2 stars</option>
-              <option value="1">1 star</option>
-            </select>
-          </label>
-          <label class="wide">Review<textarea name="review" required maxlength="1500"></textarea></label>
-          <label class="wide"><input name="consent" type="checkbox" required> I agree to publication of my approved review with my first name and last initial.</label>
-          <p class="wide"><a href="/privacy-policy/">Privacy policy</a></p>
-          <button type="submit">Submit review</button>
-          <output id="review-feedback" aria-live="polite"></output>
-        </form>
+
+      <section class="career-section career-tinted" id="share" aria-labelledby="share-title">
+        <div class="application-layout">
+          <div class="application-intro">
+            <h2 id="share-title">Share Your Experience With Us</h2>
+            <p>Have you recently used Ladyboss Cleaners? We'd love to hear about your experience. Share your feedback and help others discover our cleaning services.</p>
+            <p class="review-intake-note">A moderator verifies each review before publishing it. Your email address stays private.</p>
+          </div>
+          <form id="review-form">
+            <p class="review-field-help">Fields marked * are required.</p>
+            <div class="form-grid">
+              <label>Full name *<input name="name" autocomplete="name" maxlength="100" required></label>
+              <label>Email address *<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+              <label class="wide">Service received *
+                <select name="service" required>
+                  <option value="">Choose a service</option>
+                  <option>Residential Cleaning</option>
+                  <option>Commercial Cleaning</option>
+                  <option>Standard Cleaning</option>
+                  <option>Deep Cleaning</option>
+                  <option>Move-In Cleaning</option>
+                  <option>Move-Out Cleaning</option>
+                  <option>Post-Construction Cleaning</option>
+                  <option>Other</option>
+                </select>
+              </label>
+            </div>
+            <fieldset class="review-stars">
+              <legend>Star rating *</legend>
+              <div class="review-star-options">
+                <label><input type="radio" name="rating" value="1" aria-label="1 star" required><span aria-hidden="true">★</span></label>
+                <label><input type="radio" name="rating" value="2" aria-label="2 stars"><span aria-hidden="true">★</span></label>
+                <label><input type="radio" name="rating" value="3" aria-label="3 stars"><span aria-hidden="true">★</span></label>
+                <label><input type="radio" name="rating" value="4" aria-label="4 stars"><span aria-hidden="true">★</span></label>
+                <label><input type="radio" name="rating" value="5" aria-label="5 stars"><span aria-hidden="true">★</span></label>
+              </div>
+              <p id="rating-value" class="review-field-help" aria-live="polite">Choose a rating from 1 to 5.</p>
+            </fieldset>
+            <label>Write your experience *<textarea name="review" rows="5" maxlength="1500" required aria-describedby="review-limit"></textarea></label>
+            <p id="review-limit" class="review-field-help">Up to 1,500 characters. Keep addresses, phone numbers and other private details out of your review.</p>
+            <label class="review-consent"><input name="consent" type="checkbox" required> I allow Ladyboss Cleaners to publish my approved review with my first name and last initial. *</label>
+            <p class="review-field-help"><a href="/privacy-policy/">Privacy Policy</a></p>
+            <button id="submit-review" type="submit">Submit My Review</button>
+            <output id="review-feedback" aria-live="polite"></output>
+          </form>
+        </div>
       </section>
     </main>
     <footer>

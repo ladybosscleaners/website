@@ -1,71 +1,206 @@
-.testimonials-intro {
-  margin-block: clamp(42px, 8vw, 104px);
+.testimonials-hero img {
+  object-position: center 42%;
 }
 
-.testimonials-intro p {
-  color: #345c69;
-  font-size: 1.2rem;
-  max-width: 48ch;
-}
-
-a[href="/testimonials/"][aria-current="page"] {
-  text-decoration: underline;
-}
-
-.review-status {
-  background: #edf3f2;
-  border-radius: 18px;
-  color: #345c69;
-  padding: 18px 24px;
-}
-
-.review-status:empty {
-  display: none;
-}
-
-.review-list {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-}
-
-.review-card {
-  background: #fff;
-  border: 1px solid #dadbd1;
-  border-radius: 18px;
-  padding: clamp(18px, 3vw, 30px);
-  overflow-wrap: anywhere;
-}
-
-.review-customer {
-  align-items: center;
+.review-controls {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 18px 0;
 }
 
-.review-name,
-.review-service,
-.review-text {
+.review-controls select {
+  width: auto;
+  max-width: 100%;
   margin: 0;
 }
 
-.review-service,
-.review-score {
-  color: #345c69;
+.career-main .review-empty {
+  padding: 24px;
+  background: #eff5f2;
+  color: var(--career-muted);
+  border-radius: 16px;
+}
+
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+
+.review-grid:not(:empty) {
+  margin-top: 18px;
+}
+
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+
+.review-author, .review-meta, .review-consent {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.review-author h3 {
+  margin: 0;
 }
 
 .review-photo {
-  border-radius: 50%;
   flex: none;
-  object-fit: cover;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
 }
 
-.review-stars {
-  color: #805900;
-  letter-spacing: 0.12em;
-  margin-right: 0.4em;
+.review-photo img {
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.review-rating {
+  color: #815800 !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.review-meta {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: auto !important;
+  font-size: 0.88rem;
+}
+
+.review-service {
+  font-weight: 700;
+  color: #146780;
 }
 
 .review-text {
   white-space: pre-line;
+}
+
+#more-reviews {
+  margin-top: 20px;
+}
+
+#photo-lightbox {
+  border: 0;
+  border-radius: 18px;
+  padding: 18px;
+  max-width: min(90vw, 800px);
+}
+
+#photo-lightbox::backdrop {
+  background: #142f41bb;
+}
+
+#photo-lightbox img {
+  display: block;
+  max-height: 65vh;
+  max-width: 100%;
+  margin-top: 14px;
+  border-radius: 10px;
+}
+
+#review-form {
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 32px);
+}
+
+#review-form fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.review-stars legend {
+  font-weight: 700;
+}
+
+.review-star-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.review-star-options label {
+  position: relative;
+  display: grid;
+  width: clamp(37px, 10vw, 46px);
+  min-height: 44px;
+  place-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.review-star-options input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.review-star-options span {
+  color: #87989e;
+  font-size: 1.7rem;
+}
+
+.review-star-options label:has(:focus-visible) {
+  outline: 3px solid #146780;
+}
+
+.review-star-options label:has(:checked) span,
+.review-star-options label:has(~ label :checked) span {
+  color: #815800;
+}
+
+.review-star-options label:hover {
+  background: #fff3cc;
+}
+
+.review-intake-note {
+  margin-top: 18px !important;
+  color: var(--career-muted);
+}
+
+.review-field-help {
+  color: var(--career-muted);
+  font-size: 0.9rem;
+}
+
+.review-consent {
+  align-items: flex-start;
+  font-weight: 400;
+}
+
+.review-consent input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: #146780;
+}
+
+#submit-review {
+  align-self: flex-start;
+}
+
+#review-feedback:not(:empty) {
+  padding: 12px;
+  background: #eff5f2;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
 }

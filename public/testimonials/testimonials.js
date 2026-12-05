@@ -1,86 +1,221 @@
 import { supabaseRequest } from "/supabase.js";
 
-const reviewStatus = document.querySelector('#review-status');
-const reviewList = document.querySelector('#review-list');
-const reviewCard = document.querySelector('#review-card');
+const PAGE_SIZE = 6;
+const reviewControls = document.querySelector("#review-controls");
+const reviewService = document.querySelector("#review-service");
+const reviewStatus = document.querySelector("#review-status");
+const reviewGrid = document.querySelector("#review-grid");
+const moreReviews = document.querySelector("#more-reviews");
+const reviewCard = document.querySelector("#review-card");
+const lightbox = document.querySelector("#photo-lightbox");
+const lightboxImg = lightbox ? lightbox.querySelector("img") : null;
+const closePhoto = document.querySelector("#close-photo");
 
-function renderReview(review) {
-  const card = reviewCard.content.cloneNode(true);
-  card.querySelector('.review-name').textContent = review.name;
-  card.querySelector('.review-service').textContent = review.service;
-  card.querySelector('.review-stars').textContent = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
-  card.querySelector('.review-score').textContent = `${review.rating} out of 5 stars`;
-  card.querySelector('.review-text').textContent = review.text;
+const form = document.querySelector("#review-form");
+const feedback = document.querySelector("#review-feedback");
+const submit = document.querySelector("#submit-review");
+const ratingValue = document.querySelector("#rating-value");
+const ratingInputs = [...document.querySelectorAll('input[name="rating"]')];
 
-  if (review.photoConsent === true && typeof review.photo === 'string'
-      && /^\/testimonials\/photos\/[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(review.photo)) {
-    const photo = card.querySelector('.review-photo');
-    photo.src = review.photo;
-    photo.hidden = false;
+let allReviews = [];
+let filteredReviews = [];
+let visibleCount = PAGE_SIZE;
+
+function formatDate(isoString) {
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function clearElement(element) {
+  while (element.firstChild) {
+    element.removeChild(element.firstChild);
+  }
+}
+
+function populateServiceFilter(reviews) {
+  const services = [...new Set(reviews.map((item) => item.service).filter(Boolean))];
+  clearElement(reviewService);
+  const allOption = document.createElement("option");
+  allOption.value = "";
+  allOption.textContent = "All services";
+  reviewService.appendChild(allOption);
+  for (const service of services) {
+    const option = document.createElement("option");
+    option.value = service;
+    option.textContent = service;
+    reviewService.appendChild(option);
+  }
+  reviewControls.hidden = services.length < 2;
+}
+
+function openLightbox(src, alt) {
+  if (!lightbox || !lightboxImg) return;
+  lightboxImg.src = src;
+  lightboxImg.alt = alt;
+  if (typeof lightbox.showModal === "function") {
+    lightbox.showModal();
+  }
+}
+
+function renderReviews() {
+  clearElement(reviewGrid);
+  if (!filteredReviews.length) {
+    reviewStatus.hidden = false;
+    reviewStatus.textContent = allReviews.length
+      ? "No approved reviews match the selected service yet."
+      : "Verified customer reviews will appear here as they’re approved.";
+    moreReviews.hidden = true;
+    return;
   }
 
-  reviewList.append(card);
+  reviewStatus.hidden = true;
+  for (const review of filteredReviews.slice(0, visibleCount)) {
+    const card = reviewCard.content.firstElementChild.cloneNode(true);
+    card.querySelector(".review-name").textContent = review.name;
+
+    const photoBtn = card.querySelector(".review-photo");
+    if (
+      review.photoConsent === true &&
+      typeof review.photo === "string" &&
+      (/^\/testimonials\/photos\/[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(review.photo) ||
+        /^https:\/\/eelyfumdhmbepgdrymwl\.supabase\.co\/storage\/v1\/object\/public\//.test(review.photo))
+    ) {
+      const img = photoBtn.querySelector("img");
+      img.src = review.photo;
+      img.alt = `Photo shared by ${review.name}`;
+      photoBtn.setAttribute("aria-label", `View photo from ${review.name}`);
+      photoBtn.hidden = false;
+      photoBtn.addEventListener("click", () => openLightbox(review.photo, img.alt));
+    }
+
+    const ratingEl = card.querySelector(".review-rating");
+    ratingEl.textContent = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
+    ratingEl.setAttribute("aria-label", `${review.rating} out of 5 stars`);
+
+    card.querySelector(".review-text").textContent = review.text;
+    card.querySelector(".review-service").textContent = review.service;
+
+    const timeEl = card.querySelector("time");
+    if (review.date) {
+      timeEl.dateTime = review.date;
+      timeEl.textContent = formatDate(review.date);
+    }
+
+    reviewGrid.append(card);
+  }
+
+  moreReviews.hidden = visibleCount >= filteredReviews.length;
+}
+
+function applyFilter() {
+  const chosen = reviewService.value;
+  filteredReviews = chosen
+    ? allReviews.filter((item) => item.service === chosen)
+    : allReviews;
+  visibleCount = PAGE_SIZE;
+  renderReviews();
 }
 
 async function loadReviews() {
   try {
-    const rows = await supabaseRequest("testimonials", { query: {
-      select: "display_name,service_type,rating,review,photo_consent,image_path",
-      order: "created_at.desc",
-      limit: "100",
-    } });
-    const reviews = rows.map((row) => ({
-      name: row.display_name,
-      service: row.service_type,
-      rating: row.rating,
-      text: row.review,
-      photoConsent: row.photo_consent,
-      photo: row.image_path,
-    })).filter((review) => (
-      Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5
-      && typeof review.name === 'string' && review.name.trim()
-      && typeof review.service === 'string' && review.service.trim()
-      && typeof review.text === 'string' && review.text.trim()
-    ));
+    const rows = await supabaseRequest("testimonials", {
+      query: {
+        select: "display_name,service_type,rating,review,photo_consent,image_path,created_at",
+        order: "created_at.desc",
+        limit: "100",
+      },
+    });
+    allReviews = rows
+      .map((row) => ({
+        name: row.display_name,
+        service: row.service_type,
+        rating: row.rating,
+        text: row.review,
+        photoConsent: row.photo_consent,
+        photo: row.image_path,
+        date: row.created_at,
+      }))
+      .filter(
+        (review) =>
+          Number.isInteger(review.rating) &&
+          review.rating >= 1 &&
+          review.rating <= 5 &&
+          typeof review.name === "string" &&
+          review.name.trim() &&
+          typeof review.service === "string" &&
+          review.service.trim() &&
+          typeof review.text === "string" &&
+          review.text.trim(),
+      );
 
-    if (reviews.length === 0) {
-      reviewStatus.textContent = 'Verified customer reviews will appear here after approval.';
-      return;
-    }
-
-    reviews.forEach(renderReview);
+    populateServiceFilter(allReviews);
+    applyFilter();
   } catch {
-    reviewStatus.textContent = 'Customer reviews are temporarily unavailable.';
+    reviewStatus.hidden = false;
+    reviewStatus.textContent = "Customer reviews are temporarily unavailable.";
   }
 }
 
-loadReviews();
+if (closePhoto && lightbox) {
+  closePhoto.addEventListener("click", () => lightbox.close());
+  lightbox.addEventListener("click", (event) => {
+    if (event.target === lightbox) lightbox.close();
+  });
+}
 
+if (reviewService) {
+  reviewService.addEventListener("change", applyFilter);
+}
 
+if (moreReviews) {
+  moreReviews.addEventListener("click", () => {
+    visibleCount += PAGE_SIZE;
+    renderReviews();
+  });
+}
 
-const form = document.querySelector("#review-form");
-const feedback = document.querySelector("#review-feedback");
-const submit = form.querySelector("button");
+function updateRatingText() {
+  const selected = ratingInputs.find((input) => input.checked);
+  if (!ratingValue) return;
+  ratingValue.textContent = selected
+    ? `${selected.value} out of 5 ${selected.value === "1" ? "star" : "stars"} selected.`
+    : "Choose a rating from 1 to 5.";
+}
+
+for (const input of ratingInputs) {
+  input.addEventListener("change", updateRatingText);
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (submit.disabled) return;
+  if (!form.reportValidity() || submit.disabled) return;
   submit.disabled = true;
   feedback.textContent = "Sending your review…";
   const fields = new FormData(form);
   try {
-    await supabaseRequest("testimonials", { data: {
-      customer_name: fields.get("name").trim(),
-      customer_email: fields.get("email").trim(),
-      service_type: fields.get("service").trim(),
-      rating: Number(fields.get("rating")),
-      review: fields.get("review").trim(),
-      review_consent: fields.has("consent"),
-    } });
+    await supabaseRequest("testimonials", {
+      data: {
+        customer_name: String(fields.get("name") || "").trim(),
+        customer_email: String(fields.get("email") || "").trim(),
+        service_type: String(fields.get("service") || "").trim(),
+        rating: Number(fields.get("rating")),
+        review: String(fields.get("review") || "").trim(),
+        review_consent: fields.has("consent"),
+      },
+    });
     form.reset();
-    feedback.textContent = "Thank you. Your review was submitted for verification.";
+    updateRatingText();
+    feedback.textContent = "Thank you! Your review has been submitted and is pending moderator approval.";
   } catch {
     feedback.textContent = "Your review could not be confirmed. Please try again.";
   } finally {
     submit.disabled = false;
   }
 });
+
+loadReviews();
