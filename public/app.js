@@ -1,9 +1,18 @@
 const menu = document.querySelector('#menu');
 const brandVideo = document.querySelector('.brand-video');
 const careersPath = '/careers/';
+const testimonialsPath = '/testimonials/';
 
-// Add Careers to the shared navigation used by the static Ladyboss pages.
+// Add links to the shared navigation used by the static Ladyboss pages.
 for (const links of document.querySelectorAll('header nav, footer div')) {
+  const reviews = links.querySelector('a[href="/#reviews"]');
+  if (reviews && !links.querySelector(`a[href="${testimonialsPath}"]`)) {
+    const testimonials = document.createElement('a');
+    testimonials.href = testimonialsPath;
+    testimonials.textContent = 'Testimonials';
+    reviews.after(testimonials);
+  }
+
   if (links.querySelector(`a[href="${careersPath}"]`)) continue;
   const contact = links.querySelector('a[href="/contacts/"]');
   if (!contact) continue;

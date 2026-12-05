@@ -14,6 +14,20 @@ Static site for https://www.ladybosscleaners.com, hosted on GitHub Pages.
 
 Local preview: `python -m http.server 8000 --directory public`, then open http://localhost:8000/
 
+## Publishing a testimonial
+
+Verify that the review came from a customer and get their permission to publish
+the review and display name. Add an entry to `public/testimonials/reviews.json`
+in a pull request with `approved: true`, `name`, `service`, `text`, and an
+integer `rating` from 1 to 5.
+
+With separate permission to publish a customer's photo, add the image to
+`public/testimonials/photos/` and set `photoConsent: true` and `photo` to
+its URL (for example, `/testimonials/photos/customer-photo.webp`). Use a JPG,
+PNG, or WebP with a filename made of letters, numbers, underscores, or hyphens.
+Keep pending reviews, contact information, consent records, and unapproved
+photos out of the public repository.
+
 ## Domain
 
 `ladybosscleaners.com` is registered at Spaceship. DNS (Spaceship → Advanced DNS):

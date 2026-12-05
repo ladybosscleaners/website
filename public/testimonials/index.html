@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Read verified customer testimonials for Ladyboss Cleaners in Chicago and the surrounding suburbs.">
+    <title>Customer Testimonials | Ladyboss Cleaners</title>
+    <link rel="canonical" href="https://www.ladybosscleaners.com/testimonials/">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/testimonials/testimonials.css">
+    <script defer src="/app.js"></script>
+    <script defer src="/testimonials/testimonials.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">
+        <video class="brand-video" muted loop playsinline preload="none" poster="/Assets/Logo.jpeg" aria-hidden="true">
+          <source src="/Assets/logo-video.mp4" type="video/mp4">
+        </video>
+        <span>Ladyboss <b>Cleaners</b></span>
+      </a>
+      <button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav id="nav" aria-label="Main navigation">
+        <a href="/services/">Services</a>
+        <a href="/#areas">Service area</a>
+        <a href="/#reviews">Reviews</a>
+        <a href="/testimonials/" aria-current="page">Testimonials</a>
+        <a href="/faq/">FAQ</a>
+        <a href="/contacts/">Contacts</a>
+        <a href="/careers/">Careers</a>
+      </nav>
+      <a class="button" href="/#booking">Book a clean</a>
+    </header>
+    <main id="main">
+      <div class="testimonials-intro">
+        <h1>Customer <em>testimonials</em></h1>
+        <p>Hear from customers who have used Ladyboss Cleaners in Chicago and the surrounding suburbs.</p>
+      </div>
+      <section aria-labelledby="reviews-heading">
+        <h2 id="reviews-heading">Customer reviews</h2>
+        <p id="review-status" role="status" class="review-status"></p>
+        <noscript>Enable JavaScript to view customer reviews.</noscript>
+        <div id="review-list" class="review-list"></div>
+        <template id="review-card">
+          <article class="review-card">
+            <div class="review-customer">
+              <img class="review-photo" width="56" height="56" loading="lazy" alt="" hidden>
+              <div>
+                <h3 class="review-name"></h3>
+                <p class="review-service"></p>
+              </div>
+            </div>
+            <p class="review-rating">
+              <span class="review-stars" aria-hidden="true"></span>
+              <span class="review-score"></span>
+            </p>
+            <blockquote class="review-text"></blockquote>
+          </article>
+        </template>
+      </section>
+    </main>
+    <footer>
+      <strong>Ladyboss Cleaners</strong>
+      <div>
+        <a href="/services/">Services</a>
+        <a href="/#areas">Service area</a>
+        <a href="/#reviews">Reviews</a>
+        <a href="/testimonials/" aria-current="page">Testimonials</a>
+        <a href="/faq/">FAQ</a>
+        <a href="/contacts/">Contacts</a>
+        <a href="/careers/">Careers</a>
+        <a href="/privacy-policy/">Privacy policy</a>
+        <a href="/terms-and-conditions/">Terms &amp; conditions</a>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+.testimonials-intro {
+  margin-block: clamp(42px, 8vw, 104px);
+}
+
+.testimonials-intro p {
+  color: #345c69;
+  font-size: 1.2rem;
+  max-width: 48ch;
+}
+
+a[href="/testimonials/"][aria-current="page"] {
+  text-decoration: underline;
+}
+
+.review-status {
+  background: #edf3f2;
+  border-radius: 18px;
+  color: #345c69;
+  padding: 18px 24px;
+}
+
+.review-status:empty {
+  display: none;
+}
+
+.review-list {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+
+.review-card {
+  background: #fff;
+  border: 1px solid #dadbd1;
+  border-radius: 18px;
+  padding: clamp(18px, 3vw, 30px);
+  overflow-wrap: anywhere;
+}
+
+.review-customer {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+}
+
+.review-name,
+.review-service,
+.review-text {
+  margin: 0;
+}
+
+.review-service,
+.review-score {
+  color: #345c69;
+}
+
+.review-photo {
+  border-radius: 50%;
+  flex: none;
+  object-fit: cover;
+}
+
+.review-stars {
+  color: #805900;
+  letter-spacing: 0.12em;
+  margin-right: 0.4em;
+}
+
+.review-text {
+  white-space: pre-line;
+}
