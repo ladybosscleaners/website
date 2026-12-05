@@ -45,4 +45,4 @@ GitHub Pages redirects `ladybosscleaners.com` to `www.ladybosscleaners.com` and 
 ## Notes
 
 - Booking forms and the careers form are client-side only; no backend sends emails yet.
-- Leads go to info@ladybosscleaners.com (needs a mailbox, e.g. Spacemail).
+- The site links to ladybosscleaners@outlook.com for direct email enquiries.
