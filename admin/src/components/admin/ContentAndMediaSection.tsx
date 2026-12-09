@@ -4,6 +4,74 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { API_BASE, apiRequest } from "@/lib/api";
 import { AdminProfile, MediaFile, WebsiteContentItem } from "@/types/admin";
 
+type ImageFit = "cover" | "contain";
+
+// The fit choice travels with the image link as "#fit=contain" so no extra
+// database column is needed; the homepage reads the same marker.
+function splitImage(value: string | null | undefined): [string, ImageFit] {
+  const m = (value || "").match(/^(.*?)#fit=(cover|contain)$/);
+  return m ? [m[1], m[2] as ImageFit] : [value || "", "cover"];
+}
+
+function joinImage(url: string, fit: ImageFit): string | null {
+  if (!url) return null;
+  return fit === "contain" ? `${url}#fit=contain` : url;
+}
+
+const BANNER_KEY = "homepage-announcement";
+
+function SitePreview({
+  isBanner, title, description, imageUrl, fit, width, imageWidth,
+}: {
+  isBanner: boolean; title: string; description: string; imageUrl: string;
+  fit: ImageFit; width: number; imageWidth: number;
+}) {
+  const img = imageUrl ? (
+    <img
+      src={imageUrl}
+      alt=""
+      style={{
+        display: "block",
+        width: isBanner ? imageWidth : "100%",
+        flex: "none",
+        aspectRatio: "16 / 9",
+        objectFit: fit,
+        borderRadius: isBanner ? 6 : 10,
+        background: isBanner ? "transparent" : "#f4efe2",
+      }}
+    />
+  ) : null;
+  const words = description || "Your description will appear here.";
+  if (isBanner) {
+    return (
+      <div
+        style={{
+          width, maxWidth: "100%", display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
+          borderRadius: 12, background: "#fff6d7", border: "1px solid #c59913", color: "#142f41", fontSize: "0.8rem",
+        }}
+      >
+        {img}
+        <p style={{ margin: 0 }}>
+          <strong>{title ? `${title}: ` : ""}</strong>
+          {words}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div
+      style={{
+        width, maxWidth: "100%", padding: 14, borderRadius: 16, background: "#fff",
+        border: "1px solid #dadbd1", color: "#142f41", fontSize: "0.8rem",
+      }}
+    >
+      {img}
+      <strong style={{ display: "block", margin: "10px 0 4px", fontSize: "0.95rem" }}>{title || "Title"}</strong>
+      <span style={{ whiteSpace: "pre-line" }}>{words}</span>
+    </div>
+  );
+}
+
 export function WebsiteContentSection() {
   const [items, setItems] = useState<WebsiteContentItem[]>([]);
   const [editing, setEditing] = useState<WebsiteContentItem | null>(null);
@@ -13,6 +81,7 @@ export function WebsiteContentSection() {
   const [imageUrl, setImageUrl] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [imageFit, setImageFit] = useState<ImageFit>("cover");
 
   async function uploadContentImage(file: File | undefined) {
     if (!file) return;
@@ -51,6 +120,7 @@ export function WebsiteContentSection() {
     setTitle("");
     setDescription("");
     setImageUrl("");
+    setImageFit("cover");
     setIsPublished(false);
   }
 
@@ -59,7 +129,9 @@ export function WebsiteContentSection() {
     setSectionKey(item.section_key);
     setTitle(item.title);
     setDescription(item.description || "");
-    setImageUrl(item.image_url || "");
+    const [url, fit] = splitImage(item.image_url);
+    setImageUrl(url);
+    setImageFit(fit);
     setIsPublished(item.is_published);
     setMessage("");
   }
@@ -74,7 +146,7 @@ export function WebsiteContentSection() {
           body: JSON.stringify({
             title,
             description,
-            image_url: imageUrl || null,
+            image_url: joinImage(imageUrl, imageFit),
             is_published: isPublished,
           }),
         });
@@ -86,7 +158,7 @@ export function WebsiteContentSection() {
             section_key: sectionKey,
             title,
             description,
-            image_url: imageUrl || null,
+            image_url: joinImage(imageUrl, imageFit),
             is_published: isPublished,
           }),
         });
@@ -183,7 +255,7 @@ export function WebsiteContentSection() {
                 position: "relative",
                 display: "grid",
                 placeItems: "center",
-                minHeight: 140,
+                aspectRatio: "16 / 9",
                 padding: imageUrl && !imageUploading ? 0 : 16,
                 border: `2px dashed ${dragging ? "var(--teal)" : "var(--border)"}`,
                 borderRadius: 10,
@@ -212,7 +284,10 @@ export function WebsiteContentSection() {
                   <img
                     src={imageUrl}
                     alt="Selected content image"
-                    style={{ display: "block", width: "100%", maxHeight: 180, objectFit: "contain", background: "#fff" }}
+                    style={{
+                      display: "block", width: "100%", height: "100%", objectFit: imageFit,
+                      background: sectionKey.trim() === BANNER_KEY ? "#fff6d7" : "#f4efe2",
+                    }}
                   />
                   <span
                     style={{
@@ -231,14 +306,39 @@ export function WebsiteContentSection() {
               )}
             </label>
             {imageUrl && !imageUploading && (
-              <div>
-                <button type="button" className="btn btn-secondary" onClick={() => setImageUrl("")}>
-                  Remove image
-                </button>
+              <div style={{ display: "grid", gap: 8 }}>
+                <div role="group" aria-label="Image fit" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {([
+                    ["cover", "Fill frame (crops edges)"],
+                    ["contain", "Show whole image"],
+                  ] as [ImageFit, string][]).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={imageFit === value}
+                      onClick={() => setImageFit(value)}
+                      style={{
+                        padding: "6px 12px", borderRadius: 999, font: "inherit", fontSize: "0.82rem", fontWeight: 600,
+                        cursor: "pointer",
+                        border: `1.5px solid ${imageFit === value ? "var(--teal)" : "var(--border)"}`,
+                        background: imageFit === value ? "var(--teal)" : "#fff",
+                        color: imageFit === value ? "#fff" : "var(--navy)",
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div>
+                  <button type="button" className="btn btn-secondary" onClick={() => setImageUrl("")}>
+                    Remove image
+                  </button>
+                </div>
               </div>
             )}
             <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-              JPG, PNG or WebP up to 5 MB.
+              This box is the exact frame used on the website (16:9 landscape, same on phone and desktop).
+              Best size 1600 × 900 px. JPG, PNG or WebP up to 5 MB.
             </span>
           </div>
         </div>
@@ -251,6 +351,35 @@ export function WebsiteContentSection() {
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
+        <div style={{ display: "grid", gap: 10, padding: 14, borderRadius: 10, background: "var(--tint)" }}>
+          <strong style={{ fontSize: "0.95rem" }}>
+            How it will look on the website
+            <span style={{ fontWeight: 400, color: "var(--muted)" }}>
+              {sectionKey.trim() === BANNER_KEY ? " (banner at the top of the homepage)" : " (card under \u201cLatest updates\u201d)"}
+            </span>
+          </strong>
+          <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
+            {([
+              ["Desktop", sectionKey.trim() === BANNER_KEY ? 560 : 400, 160],
+              ["Phone", 300, 96],
+            ] as [string, number, number][]).map(([label, width, imageWidth]) => (
+              <div key={label} style={{ display: "grid", gap: 6 }}>
+                <span style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--muted)" }}>
+                  {label}
+                </span>
+                <SitePreview
+                  isBanner={sectionKey.trim() === BANNER_KEY}
+                  title={title}
+                  description={description}
+                  imageUrl={imageUploading ? "" : imageUrl}
+                  fit={imageFit}
+                  width={width}
+                  imageWidth={imageWidth}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
         <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input
             type="checkbox"

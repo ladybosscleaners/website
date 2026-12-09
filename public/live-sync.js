@@ -192,7 +192,7 @@ async function syncWebsiteContent() {
         const img = document.createElement("img");
         img.src = item.image_url;
         img.alt = item.title || "";
-        img.className = "live-banner-img";
+        img.className = /#fit=contain$/.test(item.image_url) ? "live-banner-img fit-contain" : "live-banner-img";
         banner.classList.add("has-image");
         banner.append(img);
       }
@@ -225,7 +225,7 @@ async function syncWebsiteContent() {
         img.src = item.image_url;
         img.alt = item.title || "";
         img.loading = "lazy";
-        img.className = "live-content-img";
+        img.className = /#fit=contain$/.test(item.image_url) ? "live-content-img fit-contain" : "live-content-img";
         card.appendChild(img);
       }
       if (item.title) {
