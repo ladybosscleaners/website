@@ -90,6 +90,30 @@ After merging to `main`:
 - **Supabase schema**: `supabase/migrations/001_live_content.sql` provisions the
   tables and their public permissions. Only the publishable key is used on the site.
 
+- **Review photos**: customers may attach up to 6 photos (private bucket
+  `review-submissions`). They appear on `/testimonials/` only after an admin clicks
+  "Show photos on website" (copied to `testimonial-photos/customer/`, listed in `photos`).
+- **Migrations applied to production** (run in the Supabase SQL Editor, in order):
+  001 (this repo), 002 (admin-platform repo), 003 admin RLS, 004 optional email on
+  admin reviews, 005 review photos. Example job status was retired; all 4 roles are Open.
+
+## Status and test checklist (as of 2026-12-09)
+
+Built, deployed and partly verified. Still to test with the admin signed in:
+1. Sign in at /admin/ with ladybosscleaners@outlook.com (email only, no username).
+2. Add Testimonial with a photo: crop dialog (shapes, zoom, rotate), Publish with blank email.
+3. Testimonials: "ZZ Test Review DELETE" has 2 test photos. Show photos on website,
+   Approve & Publish, check /testimonials/ gallery + lightbox, Hide photos, then Delete it.
+4. Job listings: edit/save (status dropdown has no Example), Mark Filled, View Applications.
+5. Job applications: submit one on /careers/, then view/status/notes/delete in admin.
+6. Website Content and Media pages: create/edit/delete, upload/delete an image.
+7. Forgot password email: link should open /admin/login/ "Choose a New Password".
+
+Open items: Supabase Site URL is still http://localhost:3000 (change to
+https://www.ladybosscleaners.com); admin-platform PR #3 (Render) can be closed;
+domain auto-renew is off (expires 2027-12-06); a stray 8px test file sits in
+`review-submissions/pending/`.
+
 ## Admin portal
 
 - Source in `admin/` (Next.js, `output: "export"`, `basePath: "/admin"`); the Pages workflow builds it and copies `admin/out/` to `/admin/` in the deployed site. Never commit `admin/out/`.
