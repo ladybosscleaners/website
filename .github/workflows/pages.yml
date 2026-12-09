@@ -40,6 +40,12 @@ jobs:
           cp -r public/. _site/
           mkdir -p _site/admin
           cp -r admin/out/. _site/admin/
+      - name: Version CSS/JS links (so browsers load each new deploy)
+        run: |
+          v="${GITHUB_SHA::8}"
+          find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#((href|src)=\"(/|\./)[^\"?]+\.(css|js))\"#\1?v=$v\"#g" {} +
+          find _site -name '*.js' -not -path '_site/admin/*' -exec sed -i -E "s#(from \"(/|\./)[^\"?]+\.js)\"#\1?v=$v\"#g" {} +
+          grep -o 'live-sync.js?v=[0-9a-f]*' _site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
