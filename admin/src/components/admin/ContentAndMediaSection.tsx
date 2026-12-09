@@ -163,19 +163,39 @@ export function WebsiteContentSection() {
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
-          <div style={{ display: "grid", gap: 6 }}>
-            <label>
-              Image (optional)
-              <input
-                className="input"
-                placeholder="Paste an image link, or upload below"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-              />
-            </label>
+          <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
+            <span>Image (optional)</span>
+            <div
+              style={{
+                position: "relative",
+                display: "grid",
+                placeItems: "center",
+                minHeight: 120,
+                padding: imageUrl ? 0 : 12,
+                border: imageUrl ? "1px solid var(--border)" : "1.5px dashed var(--border)",
+                borderRadius: 10,
+                background: "var(--tint)",
+                overflow: "hidden",
+              }}
+            >
+              {imageUploading ? (
+                <span style={{ color: "var(--muted)" }}>Uploading...</span>
+              ) : imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt="Selected content image"
+                  style={{ display: "block", width: "100%", maxHeight: 180, objectFit: "contain", background: "#fff" }}
+                />
+              ) : (
+                <span style={{ color: "var(--muted)", fontSize: "0.9rem", textAlign: "center" }}>No image yet</span>
+              )}
+            </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <label className="btn btn-secondary" style={{ position: "relative", cursor: imageUploading ? "default" : "pointer", opacity: imageUploading ? 0.6 : 1 }}>
-                {imageUploading ? "Uploading..." : imageUrl ? "Replace image" : "Upload image"}
+              <label
+                className="btn btn-secondary"
+                style={{ position: "relative", cursor: imageUploading ? "default" : "pointer", opacity: imageUploading ? 0.6 : 1 }}
+              >
+                {imageUrl ? "Replace image" : "Upload image"}
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
@@ -189,12 +209,22 @@ export function WebsiteContentSection() {
                 />
               </label>
               {imageUrl && !imageUploading && (
-                <>
-                  <img src={imageUrl} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8 }} />
-                  <button type="button" className="btn btn-secondary" onClick={() => setImageUrl("")}>
-                    Remove
-                  </button>
-                </>
+                <button type="button" className="btn btn-secondary" onClick={() => setImageUrl("")}>
+                  Remove
+                </button>
+              )}
+              {!imageUrl && !imageUploading && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const link = window.prompt("Paste the image link (must start with https://):", "");
+                    if (link && /^https:\/\//.test(link.trim())) setImageUrl(link.trim());
+                    else if (link) setMessage("Image links must start with https://");
+                  }}
+                  style={{ background: "none", border: 0, padding: 4, color: "var(--teal)", textDecoration: "underline", cursor: "pointer", font: "inherit", fontSize: "0.9rem" }}
+                >
+                  or use a link
+                </button>
               )}
             </div>
             <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
