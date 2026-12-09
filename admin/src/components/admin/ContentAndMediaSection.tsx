@@ -12,6 +12,7 @@ export function WebsiteContentSection() {
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   async function uploadContentImage(file: File | undefined) {
     if (!file) return;
@@ -165,70 +166,81 @@ export function WebsiteContentSection() {
           </label>
           <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
             <span>Image (optional)</span>
-            <div
+            <label
+              htmlFor="content-image-file"
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (!imageUploading) setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                if (imageUploading) return;
+                const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/"));
+                if (file) void uploadContentImage(file);
+                else setMessage("Drop a JPG, PNG or WebP image.");
+              }}
               style={{
                 position: "relative",
                 display: "grid",
                 placeItems: "center",
-                minHeight: 120,
-                padding: imageUrl ? 0 : 12,
-                border: imageUrl ? "1px solid var(--border)" : "1.5px dashed var(--border)",
+                minHeight: 140,
+                padding: imageUrl && !imageUploading ? 0 : 16,
+                border: `2px dashed ${dragging ? "var(--teal)" : "var(--border)"}`,
                 borderRadius: 10,
-                background: "var(--tint)",
+                background: dragging ? "#e1f0ee" : "var(--tint)",
                 overflow: "hidden",
+                cursor: imageUploading ? "progress" : "pointer",
+                transition: "border-color .15s, background-color .15s",
               }}
             >
+              <input
+                id="content-image-file"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                disabled={imageUploading}
+                style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  void uploadContentImage(file);
+                }}
+              />
               {imageUploading ? (
-                <span style={{ color: "var(--muted)" }}>Uploading...</span>
+                <span style={{ color: "var(--muted)", fontWeight: 600 }}>Uploading...</span>
               ) : imageUrl ? (
-                <img
-                  src={imageUrl}
-                  alt="Selected content image"
-                  style={{ display: "block", width: "100%", maxHeight: 180, objectFit: "contain", background: "#fff" }}
-                />
+                <>
+                  <img
+                    src={imageUrl}
+                    alt="Selected content image"
+                    style={{ display: "block", width: "100%", maxHeight: 180, objectFit: "contain", background: "#fff" }}
+                  />
+                  <span
+                    style={{
+                      position: "absolute", bottom: 8, left: 8, padding: "3px 8px", borderRadius: 6,
+                      background: "#142f41cc", color: "#fff", fontSize: "0.75rem", fontWeight: 600,
+                    }}
+                  >
+                    Drop or click to replace
+                  </span>
+                </>
               ) : (
-                <span style={{ color: "var(--muted)", fontSize: "0.9rem", textAlign: "center" }}>No image yet</span>
+                <span style={{ display: "grid", gap: 4, textAlign: "center", color: "var(--muted)" }}>
+                  <strong style={{ color: "var(--navy)" }}>{dragging ? "Drop the image here" : "Drag & drop an image here"}</strong>
+                  <span style={{ fontSize: "0.85rem" }}>or click to choose a file</span>
+                </span>
               )}
-            </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <label
-                className="btn btn-secondary"
-                style={{ position: "relative", cursor: imageUploading ? "default" : "pointer", opacity: imageUploading ? 0.6 : 1 }}
-              >
-                {imageUrl ? "Replace image" : "Upload image"}
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                  disabled={imageUploading}
-                  style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    void uploadContentImage(file);
-                  }}
-                />
-              </label>
-              {imageUrl && !imageUploading && (
+            </label>
+            {imageUrl && !imageUploading && (
+              <div>
                 <button type="button" className="btn btn-secondary" onClick={() => setImageUrl("")}>
-                  Remove
+                  Remove image
                 </button>
-              )}
-              {!imageUrl && !imageUploading && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const link = window.prompt("Paste the image link (must start with https://):", "");
-                    if (link && /^https:\/\//.test(link.trim())) setImageUrl(link.trim());
-                    else if (link) setMessage("Image links must start with https://");
-                  }}
-                  style={{ background: "none", border: 0, padding: 4, color: "var(--teal)", textDecoration: "underline", cursor: "pointer", font: "inherit", fontSize: "0.9rem" }}
-                >
-                  or use a link
-                </button>
-              )}
-            </div>
+              </div>
+            )}
             <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-              From your computer, phone, or a synced Google Drive folder. JPG, PNG or WebP up to 5 MB.
+              JPG, PNG or WebP up to 5 MB.
             </span>
           </div>
         </div>
