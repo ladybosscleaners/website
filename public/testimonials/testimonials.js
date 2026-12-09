@@ -1,4 +1,5 @@
 import { supabaseRequest } from "/supabase.js";
+import { openPhotoViewer } from "/photo-viewer.js";
 
 const STORAGE_PUBLIC_BASE =
   "https://eelyfumdhmbepgdrymwl.supabase.co/storage/v1/object/public/testimonial-photos/";
@@ -9,9 +10,6 @@ const reviewStatus = document.querySelector("#review-status");
 const reviewGrid = document.querySelector("#review-grid");
 const moreReviews = document.querySelector("#more-reviews");
 const reviewCard = document.querySelector("#review-card");
-const lightbox = document.querySelector("#photo-lightbox");
-const lightboxImg = lightbox ? lightbox.querySelector("img") : null;
-const closePhoto = document.querySelector("#close-photo");
 
 const form = document.querySelector("#review-form");
 const feedback = document.querySelector("#review-feedback");
@@ -84,12 +82,7 @@ function populateServiceFilter(reviews) {
 }
 
 function openLightbox(src, alt) {
-  if (!lightbox || !lightboxImg) return;
-  lightboxImg.src = src;
-  lightboxImg.alt = alt;
-  if (typeof lightbox.showModal === "function") {
-    lightbox.showModal();
-  }
+  openPhotoViewer([{ src, alt }], 0);
 }
 
 function renderReviews() {
@@ -132,6 +125,10 @@ function renderReviews() {
 
     const gallery = card.querySelector(".review-gallery");
     if (gallery && review.photos.length) {
+      const viewerPhotos = review.photos.map((src, index) => ({
+        src,
+        alt: `Cleaning photo ${index + 1} from ${review.name}`,
+      }));
       review.photos.forEach((src, index) => {
         const button = document.createElement("button");
         button.type = "button";
@@ -144,7 +141,7 @@ function renderReviews() {
         img.height = 76;
         img.loading = "lazy";
         button.append(img);
-        button.addEventListener("click", () => openLightbox(src, label));
+        button.addEventListener("click", () => openPhotoViewer(viewerPhotos, index));
         gallery.append(button);
       });
       gallery.hidden = false;
@@ -231,13 +228,6 @@ async function loadReviews() {
     reviewStatus.hidden = false;
     reviewStatus.textContent = "Customer reviews are temporarily unavailable.";
   }
-}
-
-if (closePhoto && lightbox) {
-  closePhoto.addEventListener("click", () => lightbox.close());
-  lightbox.addEventListener("click", (event) => {
-    if (event.target === lightbox) lightbox.close();
-  });
 }
 
 if (reviewService) {

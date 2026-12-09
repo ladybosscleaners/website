@@ -1,4 +1,5 @@
 import { supabaseRequest } from "/supabase.js";
+import { openPhotoViewer } from "/photo-viewer.js";
 
 const STORAGE_PUBLIC_BASE =
   "https://eelyfumdhmbepgdrymwl.supabase.co/storage/v1/object/public/testimonial-photos/";
@@ -19,29 +20,6 @@ function resolvePhotoUrl(imageUrl, imagePath) {
     }
   }
   return null;
-}
-
-let homeLightbox = null;
-
-function openHomeLightbox(src, alt) {
-  if (!homeLightbox) {
-    homeLightbox = document.createElement("dialog");
-    homeLightbox.className = "home-photo-lightbox";
-    homeLightbox.setAttribute("aria-label", "Customer photo");
-    const close = document.createElement("button");
-    close.type = "button";
-    close.textContent = "Close photo";
-    close.addEventListener("click", () => homeLightbox.close());
-    homeLightbox.append(close, document.createElement("img"));
-    homeLightbox.addEventListener("click", (event) => {
-      if (event.target === homeLightbox) homeLightbox.close();
-    });
-    document.body.append(homeLightbox);
-  }
-  const img = homeLightbox.querySelector("img");
-  img.src = src;
-  img.alt = alt;
-  if (typeof homeLightbox.showModal === "function") homeLightbox.showModal();
 }
 
 function shownPhotoUrls(photos) {
@@ -148,6 +126,10 @@ async function syncHomepageReviews() {
     if (photos.length) {
       const gallery = document.createElement("div");
       gallery.className = "home-review-gallery";
+      const viewerPhotos = photos.map((src, index) => ({
+        src,
+        alt: `Cleaning photo ${index + 1} from ${r.display_name}`,
+      }));
       photos.forEach((src, index) => {
         const label = `Cleaning photo ${index + 1} from ${r.display_name}`;
         const button = document.createElement("button");
@@ -160,7 +142,7 @@ async function syncHomepageReviews() {
         img.height = 64;
         img.loading = "lazy";
         button.append(img);
-        button.addEventListener("click", () => openHomeLightbox(src, label));
+        button.addEventListener("click", () => openPhotoViewer(viewerPhotos, index));
         gallery.append(button);
       });
       card.appendChild(gallery);
