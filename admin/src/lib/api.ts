@@ -522,7 +522,7 @@ async function deleteApplication(id: string) {
 // ---------- Website content ----------
 
 async function listContent() {
-  const rows = check(await supabase.from("website_content").select("*").order("section_key"));
+  const rows = check(await supabase.from("website_content").select("*").order("section_key", { ascending: false }));
   return { content: rows ?? [] };
 }
 

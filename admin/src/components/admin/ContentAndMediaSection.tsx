@@ -150,19 +150,21 @@ export function WebsiteContentSection() {
             is_published: isPublished,
           }),
         });
-        setMessage("Content section updated.");
+        setMessage("Changes saved.");
       } else {
         await apiRequest("/api/admin/content", {
           method: "POST",
           body: JSON.stringify({
-            section_key: sectionKey,
+            // Cards get a unique, time-based key so any number can exist;
+            // the homepage lists them newest first.
+            section_key: sectionKey.trim() === BANNER_KEY ? BANNER_KEY : `update-${Date.now()}`,
             title,
             description,
             image_url: joinImage(imageUrl, imageFit),
             is_published: isPublished,
           }),
         });
-        setMessage("Content section saved.");
+        setMessage("Saved.");
       }
       resetForm();
       await loadContent();
@@ -201,29 +203,35 @@ export function WebsiteContentSection() {
       {message && <p role="status">{message}</p>}
       <form className="card" onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
         <h3 style={{ margin: 0 }}>
-          {editing ? `Edit Content Section (${editing.section_key})` : "Add Dynamic Content Section"}
+          {editing
+            ? editing.section_key === BANNER_KEY
+              ? "Edit Top Banner"
+              : "Edit Latest Update"
+            : "Add Website Content"}
         </h3>
         <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.9rem" }}>
-          Use <code>homepage-announcement</code> for the banner at the top of the homepage, or any
-          other key (for example <code>seasonal-promo</code>) to publish a card under{" "}
-          <em>Latest updates</em>.
+          Add as many <em>Latest updates</em> cards as you like. The homepage has one top banner; to
+          change it, edit the existing banner in the list below.
         </p>
         <div className="form-grid">
           <label>
-            Section Key *
-            <input
+            Where it appears *
+            <select
               className="input"
-              required
               disabled={Boolean(editing)}
-              list="content-section-keys"
-              placeholder="e.g. homepage-announcement"
-              value={sectionKey}
+              value={sectionKey.trim() === BANNER_KEY ? BANNER_KEY : ""}
               onChange={(e) => setSectionKey(e.target.value)}
-            />
-            <datalist id="content-section-keys">
-              <option value="homepage-announcement" />
-              <option value="seasonal-promo" />
-            </datalist>
+            >
+              <option value="">Latest updates card</option>
+              <option
+                value={BANNER_KEY}
+                disabled={!editing && items.some((i) => i.section_key === BANNER_KEY)}
+              >
+                {!editing && items.some((i) => i.section_key === BANNER_KEY)
+                  ? "Top banner (already added, edit it below)"
+                  : "Top banner on the homepage"}
+              </option>
+            </select>
           </label>
           <label>
             Title *
@@ -429,7 +437,9 @@ export function WebsiteContentSection() {
             <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap" }}>
               <div>
                 <strong>{item.title}</strong>{" "}
-                <span style={{ color: "var(--muted)" }}>({item.section_key})</span>
+                <span style={{ color: "var(--muted)" }}>
+                  ({item.section_key === BANNER_KEY ? "Top banner" : "Latest updates card"})
+                </span>
               </div>
               <span className={`badge ${item.is_published ? "badge-approved" : ""}`}>
                 {item.is_published ? "Published" : "Draft"}

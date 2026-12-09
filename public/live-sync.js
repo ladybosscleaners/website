@@ -165,7 +165,7 @@ async function syncWebsiteContent() {
     entries = await supabaseRequest("website_content", {
       query: {
         select: "section_key,title,description,image_url",
-        order: "section_key.asc",
+        order: "section_key.desc",
       },
     });
   } catch {
