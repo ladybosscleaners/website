@@ -34,6 +34,12 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
   const [uploading, setUploading] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [originalPhoto, setOriginalPhoto] = useState<File | null>(null);
+  const [cleaningPhotos, setCleaningPhotos] = useState<{ path: string; url: string }[]>([]);
+  const [uploadingCleaning, setUploadingCleaning] = useState("");
+
+  useEffect(() => {
+    setMessage("");
+  }, [mode]);
 
   const loadTestimonials = useCallback(async () => {
     setLoading(true);
@@ -71,6 +77,7 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
     setImagePath(null);
     setOriginalPhoto(null);
     setCropFile(null);
+    setCleaningPhotos([]);
   }
 
   function startEdit(item: Testimonial) {
@@ -85,6 +92,39 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
     setImageUrl(item.image_url);
     setImagePath(item.image_path);
     setOriginalPhoto(null);
+    setCleaningPhotos(
+      (item.photos ?? []).map((path, i) => ({ path, url: item.photo_urls?.[i] ?? "" })),
+    );
+  }
+
+  async function addCleaningPhotos(files: File[]) {
+    setMessage("");
+    const room = 6 - cleaningPhotos.length;
+    if (room <= 0) {
+      setMessage("You can add up to 6 cleaning photos.");
+      return;
+    }
+    const chosen = files.slice(0, room);
+    const added: { path: string; url: string }[] = [];
+    try {
+      for (const [i, file] of chosen.entries()) {
+        setUploadingCleaning(`Uploading photo ${i + 1} of ${chosen.length}...`);
+        const fd = new FormData();
+        fd.append("file", file);
+        added.push(
+          await apiRequest<{ path: string; url: string }>(
+            "/api/admin/testimonials/upload-cleaning-photo",
+            { method: "POST", body: fd },
+          ),
+        );
+      }
+      if (files.length > room) setMessage(`Only ${room} more photo${room === 1 ? "" : "s"} could be added (6 maximum).`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Photo upload failed.");
+    } finally {
+      if (added.length) setCleaningPhotos((prev) => [...prev, ...added].slice(0, 6));
+      setUploadingCleaning("");
+    }
   }
 
   function choosePhoto(file: File | undefined) {
@@ -147,6 +187,7 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
       image_url: imageUrl,
       image_path: imagePath,
       photo_consent: Boolean(imageUrl),
+      photos: cleaningPhotos.map((p) => p.path),
       status: publishNow ? "approved" : "draft",
       is_published: publishNow,
     };
@@ -320,7 +361,7 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
 
           <div>
             <label>
-              Customer Photograph (optional)
+              Customer Profile Photo (optional)
               <input
                 className="input"
                 type="file"
@@ -367,13 +408,63 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
             )}
           </div>
 
+          <div>
+            <label>
+              Cleaning Photos (optional, up to 6)
+              <input
+                className="input"
+                type="file"
+                multiple
+                disabled={Boolean(uploadingCleaning) || cleaningPhotos.length >= 6}
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (files.length) void addCleaningPhotos(files);
+                }}
+              />
+            </label>
+            <p style={{ margin: "6px 0 0", fontSize: "0.85rem", color: "var(--muted)" }}>
+              Select several photos at once (hold Ctrl or Shift). They appear under the review on the
+              website once it is published.
+            </p>
+            {uploadingCleaning && <p>{uploadingCleaning}</p>}
+            {cleaningPhotos.length > 0 && (
+              <div style={{ marginTop: 10, display: "flex", gap: 12, flexWrap: "wrap" }}>
+                {cleaningPhotos.map((photo, i) => (
+                  <div key={photo.path} style={{ position: "relative" }}>
+                    <img
+                      src={photo.url}
+                      alt={`Cleaning photo ${i + 1}`}
+                      style={{ width: 88, height: 88, objectFit: "cover", borderRadius: 10, display: "block" }}
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove cleaning photo ${i + 1}`}
+                      title="Remove"
+                      onClick={() => setCleaningPhotos((prev) => prev.filter((p) => p.path !== photo.path))}
+                      style={{
+                        position: "absolute", top: -8, right: -8, width: 26, height: 26, padding: 0,
+                        borderRadius: "50%", border: "2px solid #fff", background: "#142f41",
+                        color: "#fff", cursor: "pointer", lineHeight: 1, fontSize: 14,
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="toolbar">
-            <button type="submit" className="btn">
+            <button type="submit" className="btn" disabled={Boolean(uploadingCleaning) || uploading}>
               Publish
             </button>
             <button
               type="button"
               className="btn btn-secondary"
+              disabled={Boolean(uploadingCleaning) || uploading}
               onClick={(e) => submitForm(e, false)}
             >
               Save as Draft
@@ -511,6 +602,26 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                       Photos appear once the review itself is published.
                     </span>
                   )}
+                </div>
+              )}
+
+              {!(item.submitted_photo_urls?.length) && (item.photo_urls?.length ?? 0) > 0 && (
+                <div style={{ margin: "12px 0", display: "grid", gap: 8 }}>
+                  <strong style={{ fontSize: "0.95rem" }}>Cleaning photos ({item.photo_urls!.length})</strong>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {item.photo_urls!.map((url, i) => (
+                      <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={url}
+                          alt={`Cleaning photo ${i + 1} for ${item.customer_name}`}
+                          style={{ width: 96, height: 96, objectFit: "cover", borderRadius: 10, display: "block" }}
+                        />
+                      </a>
+                    ))}
+                  </div>
+                  <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                    Shown with the review when it is published. Use Edit to add or remove photos.
+                  </span>
                 </div>
               )}
 

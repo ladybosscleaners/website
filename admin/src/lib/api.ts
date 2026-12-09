@@ -145,7 +145,7 @@ async function stats() {
 const TESTIMONIAL_FIELDS = [
   "customer_name", "display_name", "customer_email", "customer_location", "service_type",
   "rating", "review", "image_url", "image_path", "photo_consent", "status", "is_published",
-  "review_date",
+  "review_date", "photos",
 ];
 
 function pick(body: Json, fields: string[]) {
@@ -260,13 +260,31 @@ async function createTestimonial(body: Json) {
     is_published: Boolean(body.is_published) && status === "approved",
     source: "admin",
     review_date: str(body.review_date) || today(),
+    photos: checkShownPhotos(body.photos ?? []),
   };
   const rows = check(await supabase.from("testimonials").insert(record).select());
   return { testimonial: rows?.[0] ?? record };
 }
 
+const SHOWN_PHOTO_RE = /^customer\/[0-9a-f]{32}\.jpg$/;
+
+function checkShownPhotos(value: unknown): string[] {
+  const paths = asPaths(value);
+  if (!Array.isArray(value) || paths.length !== value.length || paths.some((p) => !SHOWN_PHOTO_RE.test(p))) {
+    fail(400, "Some cleaning photos are not valid. Remove them and upload again.");
+  }
+  if (paths.length > 6) fail(400, "You can add up to 6 cleaning photos.");
+  return paths;
+}
+
 async function updateTestimonial(id: string, body: Json) {
   const updates = pick(body, TESTIMONIAL_FIELDS);
+  let removedPhotos: string[] = [];
+  if ("photos" in updates) {
+    updates.photos = checkShownPhotos(updates.photos);
+    const { shown } = await getTestimonialPhotos(id);
+    removedPhotos = shown.filter((p) => !(updates.photos as string[]).includes(p));
+  }
   if ("service_type" in updates && !SERVICES.includes(str(updates.service_type))) {
     fail(400, "Invalid cleaning service.");
   }
@@ -294,6 +312,9 @@ async function updateTestimonial(id: string, body: Json) {
   }
   const rows = check(await supabase.from("testimonials").update(updates).eq("id", id).select());
   if (!rows?.length) fail(404, "Testimonial not found.");
+  if (removedPhotos.length) {
+    await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(removedPhotos).catch(() => undefined);
+  }
   return { testimonial: rows![0] };
 }
 
@@ -333,6 +354,14 @@ async function uploadTestimonialPhoto(body: unknown) {
   const path = `admin/${randomHex()}.jpg`;
   const url = await uploadImage("testimonial-photos", path, (body as FormData).get("file"));
   return { image_path: path, image_url: url };
+}
+
+// A cleaning photo added by an admin goes straight to the public folder; it only
+// appears on the website once the testimonial is saved with it and published.
+async function uploadCleaningPhoto(body: unknown) {
+  const path = `customer/${randomHex()}.jpg`;
+  const url = await uploadImage("testimonial-photos", path, (body as FormData).get("file"));
+  return { path, url };
 }
 
 // ---------- Jobs ----------
@@ -559,6 +588,7 @@ async function route({ method, segments, query, body }: Route): Promise<unknown>
       if (key === "GET 1") return listTestimonials(query);
       if (key === "POST 1") return createTestimonial(json);
       if (key === "POST 2" && b === "upload-photo") return uploadTestimonialPhoto(body);
+      if (key === "POST 2" && b === "upload-cleaning-photo") return uploadCleaningPhoto(body);
       if (key === "PATCH 2") return updateTestimonial(b, json);
       if (key === "DELETE 2") return deleteTestimonial(b);
       if (key === "POST 3" && c === "show-photos") return showPhotos(b);
