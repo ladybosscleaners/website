@@ -132,9 +132,9 @@ export function WebsiteContentSection() {
           {editing ? `Edit Content Section (${editing.section_key})` : "Add Dynamic Content Section"}
         </h3>
         <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.9rem" }}>
-          Use <code>homepage-announcement</code> (top banner), <code>hero-summary</code>, or{" "}
-          <code>reviews-intro</code> to update homepage sections directly, or any custom key to
-          publish a card under <em>Latest updates</em>.
+          Use <code>homepage-announcement</code> for the banner at the top of the homepage, or any
+          other key (for example <code>seasonal-promo</code>) to publish a card under{" "}
+          <em>Latest updates</em>.
         </p>
         <div className="form-grid">
           <label>
@@ -150,8 +150,6 @@ export function WebsiteContentSection() {
             />
             <datalist id="content-section-keys">
               <option value="homepage-announcement" />
-              <option value="hero-summary" />
-              <option value="reviews-intro" />
               <option value="seasonal-promo" />
             </datalist>
           </label>

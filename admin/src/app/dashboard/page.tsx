@@ -8,11 +8,7 @@ import {
   JobApplicationsSection,
   JobListingsSection,
 } from "@/components/admin/JobsSection";
-import {
-  MediaSection,
-  SettingsSection,
-  WebsiteContentSection,
-} from "@/components/admin/ContentAndMediaSection";
+import { WebsiteContentSection } from "@/components/admin/ContentAndMediaSection";
 
 type SectionKey =
   | "dashboard"
@@ -20,9 +16,7 @@ type SectionKey =
   | "add-testimonial"
   | "jobs"
   | "applications"
-  | "content"
-  | "media"
-  | "settings";
+  | "content";
 
 const NAV_ITEMS: { key: SectionKey; label: string }[] = [
   { key: "dashboard", label: "Dashboard" },
@@ -31,8 +25,6 @@ const NAV_ITEMS: { key: SectionKey; label: string }[] = [
   { key: "jobs", label: "Job Listings" },
   { key: "applications", label: "Job Applications" },
   { key: "content", label: "Website Content" },
-  { key: "media", label: "Media / File Management" },
-  { key: "settings", label: "Settings" },
 ];
 
 export default function AdminDashboardPage() {
@@ -184,9 +176,6 @@ export default function AdminDashboardPage() {
 
         {section === "content" && <WebsiteContentSection />}
 
-        {section === "media" && <MediaSection />}
-
-        {section === "settings" && <SettingsSection admin={admin} />}
       </main>
     </div>
   );
