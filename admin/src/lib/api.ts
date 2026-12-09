@@ -21,7 +21,7 @@ const SERVICES = [
   "Move-In Cleaning", "Move-Out Cleaning", "Post-Construction Cleaning", "Other",
 ];
 const TESTIMONIAL_STATUSES = ["pending", "approved", "rejected", "draft"];
-const JOB_STATUSES = ["draft", "example", "open", "closed", "filled"];
+const JOB_STATUSES = ["draft", "open", "closed", "filled"];
 const EMPLOYMENT_TYPES = ["Full-time", "Part-time", "Contract", "Seasonal"];
 const APPLICATION_STATUSES = ["new", "under_review", "shortlisted", "interview", "selected", "rejected"];
 const MEDIA_BUCKETS = ["site-media", "testimonial-photos"];

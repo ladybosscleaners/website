@@ -179,7 +179,6 @@ export function JobListingsSection({ onChanged, onOpenApplications }: JobsProps)
                 onChange={(e) => setStatus(e.target.value as JobListing["status"])}
               >
                 <option value="draft">Draft</option>
-                <option value="example">Example</option>
                 <option value="open">Open</option>
                 <option value="filled">Filled</option>
                 <option value="closed">Closed</option>
