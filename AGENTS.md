@@ -90,6 +90,13 @@ After merging to `main`:
 - **Supabase schema**: `supabase/migrations/001_live_content.sql` provisions the
   tables and their public permissions. Only the publishable key is used on the site.
 
+## Admin portal
+
+- Source in `admin/` (Next.js, `output: "export"`, `basePath: "/admin"`); the Pages workflow builds it and copies `admin/out/` to `/admin/` in the deployed site. Never commit `admin/out/`.
+- No backend and no secret key. `admin/src/lib/api.ts` replaces the old FastAPI routes with supabase-js calls; access is enforced only by `supabase/migrations/003_admin_rls.sql` (`ladyboss_is_admin()` = active `admin_profiles` row). Any new table the admin edits needs matching RLS policies there.
+- Never put the Supabase secret/service key in this repo or in the browser.
+- The `ladybosscleaners/admin-platform` repo (ladyboss-admin + ladyboss-api) is superseded by this for hosting; it stays as reference.
+
 ## Email
 
 `ladybosscleaners@outlook.com` is the site contact address. The booking and careers forms do not send email.
