@@ -210,3 +210,102 @@
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
+
+/* Customer photos of the cleaning */
+.review-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-gallery button {
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.review-gallery img {
+  display: block;
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.review-gallery button:focus-visible {
+  outline: 3px solid #146780;
+  outline-offset: 2px;
+}
+
+.review-photo-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: #f6f8f5;
+  border-radius: 12px;
+}
+
+.review-photo-box > label {
+  font-weight: 700;
+}
+
+.review-photo-box input[type="file"] {
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px;
+}
+
+.review-photo-box ::file-selector-button {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid #9eaeb4;
+  background: white;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.review-photo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-photo-list:empty {
+  display: none;
+}
+
+.review-photo-list li {
+  position: relative;
+}
+
+.review-photo-list img {
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.review-photo-list button {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #142f41;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}

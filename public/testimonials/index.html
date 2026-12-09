@@ -66,6 +66,7 @@
             </div>
             <p class="review-rating"></p>
             <p class="review-text"></p>
+            <div class="review-gallery" hidden></div>
             <p class="review-meta"><span class="review-service"></span><time></time></p>
           </article>
         </template>
@@ -114,6 +115,12 @@
             </fieldset>
             <label>Write your experience *<textarea name="review" rows="5" maxlength="1500" required aria-describedby="review-limit"></textarea></label>
             <p id="review-limit" class="review-field-help">Up to 1,500 characters. Keep addresses, phone numbers and other private details out of your review.</p>
+            <div class="review-photo-box">
+              <label for="review-photos">Photos of the cleaning (optional)</label>
+              <input id="review-photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple aria-describedby="review-photos-help">
+              <p id="review-photos-help" class="review-field-help">Add up to 6 photos (JPG, PNG or WebP). A moderator checks them before any appear on the website. Avoid photos that show people, house numbers or personal documents.</p>
+              <ul id="review-photo-list" class="review-photo-list" aria-label="Selected photos"></ul>
+            </div>
             <label class="review-consent"><input name="consent" type="checkbox" required> I allow Ladyboss Cleaners to publish my approved review with my first name and last initial. *</label>
             <p class="review-field-help"><a href="/privacy-policy/">Privacy Policy</a></p>
             <button id="submit-review" type="submit">Submit My Review</button>

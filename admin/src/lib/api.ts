@@ -167,7 +167,71 @@ async function listTestimonials(query: URLSearchParams) {
       ),
     );
   }
+  await attachPhotoUrls(rows);
   return { testimonials: rows };
+}
+
+const SUBMITTED_BUCKET = "review-submissions";
+const PUBLIC_PHOTO_BUCKET = "testimonial-photos";
+const asPaths = (v: unknown) => (Array.isArray(v) ? v.filter((p): p is string => typeof p === "string") : []);
+
+// Adds signed links (1 hour) for private customer uploads and public links for shown photos.
+async function attachPhotoUrls(rows: Json[]) {
+  const allSubmitted = rows.flatMap((r) => asPaths(r.submitted_photos));
+  const signed = new Map<string, string>();
+  if (allSubmitted.length) {
+    const { data } = await supabase.storage.from(SUBMITTED_BUCKET).createSignedUrls(allSubmitted, 3600);
+    for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+  }
+  for (const r of rows) {
+    r.submitted_photo_urls = asPaths(r.submitted_photos).map((p) => signed.get(p)).filter(Boolean);
+    r.photo_urls = asPaths(r.photos).map(
+      (p) => supabase.storage.from(PUBLIC_PHOTO_BUCKET).getPublicUrl(p).data.publicUrl,
+    );
+  }
+}
+
+async function getTestimonialPhotos(id: string) {
+  const rows = check(
+    await supabase.from("testimonials").select("id, submitted_photos, photos").eq("id", id).limit(1),
+  );
+  if (!rows?.length) fail(404, "Testimonial not found.");
+  return { submitted: asPaths(rows![0].submitted_photos), shown: asPaths(rows![0].photos) };
+}
+
+// Copies the customer's private photos into the public bucket and lists them on the review.
+async function showPhotos(id: string) {
+  const { submitted, shown } = await getTestimonialPhotos(id);
+  if (!submitted.length) fail(400, "This review has no customer photos.");
+  const published: string[] = [];
+  try {
+    for (const path of submitted) {
+      const { data, error } = await supabase.storage.from(SUBMITTED_BUCKET).download(path);
+      if (error || !data) fail(500, "A customer photo could not be read. Try again.");
+      const target = `customer/${randomHex()}.jpg`;
+      const up = await supabase.storage
+        .from(PUBLIC_PHOTO_BUCKET)
+        .upload(target, data!, { contentType: "image/jpeg", upsert: false });
+      if (up.error) fail(500, "A photo could not be published. Try again.");
+      published.push(target);
+    }
+    const rows = check(
+      await supabase.from("testimonials").update({ photos: published }).eq("id", id).select(),
+    );
+    if (!rows?.length) fail(404, "Testimonial not found.");
+  } catch (err) {
+    if (published.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(published);
+    throw err;
+  }
+  if (shown.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(shown);
+  return { photos: published };
+}
+
+async function hidePhotos(id: string) {
+  const { shown } = await getTestimonialPhotos(id);
+  check(await supabase.from("testimonials").update({ photos: [] }).eq("id", id));
+  if (shown.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(shown);
+  return { photos: [] };
 }
 
 async function createTestimonial(body: Json) {
@@ -243,7 +307,10 @@ async function deleteTestimonial(id: string) {
   if (imagePath && !imagePath.startsWith("/")) {
     await supabase.storage.from("testimonial-photos").remove([imagePath]).catch(() => undefined);
   }
+  const { submitted, shown } = await getTestimonialPhotos(id);
   check(await supabase.from("testimonials").delete().eq("id", id));
+  if (submitted.length) await supabase.storage.from(SUBMITTED_BUCKET).remove(submitted).catch(() => undefined);
+  if (shown.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(shown).catch(() => undefined);
   return { deleted: true, id };
 }
 
@@ -494,6 +561,8 @@ async function route({ method, segments, query, body }: Route): Promise<unknown>
       if (key === "POST 2" && b === "upload-photo") return uploadTestimonialPhoto(body);
       if (key === "PATCH 2") return updateTestimonial(b, json);
       if (key === "DELETE 2") return deleteTestimonial(b);
+      if (key === "POST 3" && c === "show-photos") return showPhotos(b);
+      if (key === "POST 3" && c === "hide-photos") return hidePhotos(b);
       break;
     case "jobs":
       if (key === "GET 1") return listJobs();

@@ -193,6 +193,19 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
     }
   }
 
+  async function setPhotosShown(item: Testimonial, show: boolean) {
+    setMessage(show ? "Publishing photos..." : "Hiding photos...");
+    try {
+      await apiRequest(`/api/admin/testimonials/${item.id}/${show ? "show-photos" : "hide-photos"}`, {
+        method: "POST",
+      });
+      setMessage(show ? "Photos are now shown on the website." : "Photos are hidden from the website.");
+      await loadTestimonials();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Could not update the photos.");
+    }
+  }
+
   async function deleteItem(id: string) {
     if (!window.confirm("Permanently delete this testimonial?")) return;
     try {
@@ -444,6 +457,48 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                   <span style={{ display: "block", fontSize: "0.8rem", color: "var(--muted)" }}>
                     Photo consent: {item.photo_consent ? "Yes" : "No"}
                   </span>
+                </div>
+              )}
+
+              {(item.submitted_photo_urls?.length ?? 0) > 0 && (
+                <div style={{ margin: "12px 0", display: "grid", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <strong style={{ fontSize: "0.95rem" }}>
+                      Customer photos ({item.submitted_photo_urls!.length})
+                    </strong>
+                    {(item.photos?.length ?? 0) > 0 ? (
+                      <span className="badge badge-approved">Shown on website</span>
+                    ) : (
+                      <span className="badge badge-draft">Hidden</span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {item.submitted_photo_urls!.map((url, i) => (
+                      <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={url}
+                          alt={`Customer photo ${i + 1} from ${item.customer_name}`}
+                          style={{ width: 96, height: 96, objectFit: "cover", borderRadius: 10, display: "block" }}
+                        />
+                      </a>
+                    ))}
+                  </div>
+                  <div>
+                    {(item.photos?.length ?? 0) > 0 ? (
+                      <button type="button" className="btn btn-secondary" onClick={() => setPhotosShown(item, false)}>
+                        Hide photos from website
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn-secondary" onClick={() => setPhotosShown(item, true)}>
+                        Show photos on website
+                      </button>
+                    )}
+                  </div>
+                  {!item.is_published && (item.photos?.length ?? 0) > 0 && (
+                    <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                      Photos appear once the review itself is published.
+                    </span>
+                  )}
                 </div>
               )}
 

@@ -60,6 +60,12 @@ export interface Testimonial {
   source: "customer" | "admin";
   review_date: string;
   created_at: string;
+  submitted_photos: string[];
+  photos: string[];
+  /** Short-lived links to the customer's private uploads (added by the admin client). */
+  submitted_photo_urls?: string[];
+  /** Public links of photos shown on the website. */
+  photo_urls?: string[];
 }
 
 export interface JobListing {

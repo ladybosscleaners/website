@@ -18,6 +18,16 @@ const feedback = document.querySelector("#review-feedback");
 const submit = document.querySelector("#submit-review");
 const ratingValue = document.querySelector("#rating-value");
 const ratingInputs = [...document.querySelectorAll('input[name="rating"]')];
+const photoInput = document.querySelector("#review-photos");
+const photoList = document.querySelector("#review-photo-list");
+
+const SUPABASE_URL = "https://eelyfumdhmbepgdrymwl.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_5xNiOBY09IPWsHo3Z2zjww_XFn5Xlwo";
+const MAX_PHOTOS = 6;
+const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
+let selectedPhotos = [];
+
+class PhotoUploadError extends Error {}
 
 let allReviews = [];
 let filteredReviews = [];
@@ -119,6 +129,26 @@ function renderReviews() {
     ratingEl.setAttribute("aria-label", `${review.rating} out of 5 stars`);
 
     card.querySelector(".review-text").textContent = review.text;
+
+    const gallery = card.querySelector(".review-gallery");
+    if (gallery && review.photos.length) {
+      review.photos.forEach((src, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        const label = `Cleaning photo ${index + 1} from ${review.name}`;
+        button.setAttribute("aria-label", `View ${label}`);
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = label;
+        img.width = 76;
+        img.height = 76;
+        img.loading = "lazy";
+        button.append(img);
+        button.addEventListener("click", () => openLightbox(src, label));
+        gallery.append(button);
+      });
+      gallery.hidden = false;
+    }
     card.querySelector(".review-service").textContent = review.service;
 
     const timeEl = card.querySelector("time");
@@ -147,7 +177,7 @@ async function fetchApprovedRows() {
     return await supabaseRequest("testimonials", {
       query: {
         select:
-          "display_name,customer_location,service_type,rating,review,photo_consent,image_path,image_url,review_date,created_at",
+          "display_name,customer_location,service_type,rating,review,photo_consent,image_path,image_url,photos,review_date,created_at",
         order: "review_date.desc,created_at.desc",
         limit: "100",
       },
@@ -175,6 +205,11 @@ async function loadReviews() {
         text: row.review,
         photoConsent: row.photo_consent,
         photo: resolvePhotoUrl(row.image_url, row.image_path),
+        photos: Array.isArray(row.photos)
+          ? row.photos
+              .filter((path) => typeof path === "string" && /^customer\/[0-9a-f]{32}\.jpg$/.test(path))
+              .map((path) => `${STORAGE_PUBLIC_BASE}${path}`)
+          : [],
         date: row.review_date || row.created_at,
       }))
       .filter(
@@ -228,6 +263,81 @@ for (const input of ratingInputs) {
   input.addEventListener("change", updateRatingText);
 }
 
+function renderSelectedPhotos() {
+  if (!photoList) return;
+  for (const item of photoList.querySelectorAll("img")) URL.revokeObjectURL(item.src);
+  clearElement(photoList);
+  selectedPhotos.forEach((file, index) => {
+    const item = document.createElement("li");
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(file);
+    img.alt = `Selected photo ${index + 1}`;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remove photo ${index + 1}`);
+    remove.addEventListener("click", () => {
+      selectedPhotos.splice(index, 1);
+      renderSelectedPhotos();
+    });
+    item.append(img, remove);
+    photoList.append(item);
+  });
+}
+
+if (photoInput) {
+  photoInput.addEventListener("change", () => {
+    const incoming = [...photoInput.files];
+    photoInput.value = "";
+    const tooBig = incoming.filter((file) => file.size > MAX_SOURCE_BYTES);
+    const usable = incoming.filter((file) => file.size <= MAX_SOURCE_BYTES && file.type.startsWith("image/"));
+    const room = MAX_PHOTOS - selectedPhotos.length;
+    selectedPhotos = selectedPhotos.concat(usable.slice(0, Math.max(0, room)));
+    renderSelectedPhotos();
+    if (usable.length > room) {
+      feedback.textContent = `You can add up to ${MAX_PHOTOS} photos. Extra photos were left out.`;
+    } else if (tooBig.length) {
+      feedback.textContent = "Some photos were larger than 25 MB and were left out.";
+    } else {
+      feedback.textContent = "";
+    }
+  });
+}
+
+// Shrinks a photo to at most 1600px on its longest side and re-encodes it as JPEG.
+async function prepareReviewPhoto(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new PhotoUploadError(`“${file.name}” could not be read. Please use a JPG, PNG or WebP photo.`);
+  }
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  if (!blob) throw new PhotoUploadError(`“${file.name}” could not be prepared for upload.`);
+  return blob;
+}
+
+async function uploadReviewPhoto(blob) {
+  const path = `pending/${crypto.randomUUID()}.jpg`;
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/review-submissions/${path}`, {
+    method: "POST",
+    headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "image/jpeg", "x-upsert": "false" },
+    body: blob,
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!response.ok) throw new PhotoUploadError("A photo could not be uploaded. Please try again.");
+  return path;
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!form.reportValidity() || submit.disabled) return;
@@ -235,6 +345,12 @@ form.addEventListener("submit", async (event) => {
   feedback.textContent = "Sending your review…";
   const fields = new FormData(form);
   try {
+    const photoPaths = [];
+    for (const [index, file] of selectedPhotos.entries()) {
+      feedback.textContent = `Uploading photo ${index + 1} of ${selectedPhotos.length}…`;
+      photoPaths.push(await uploadReviewPhoto(await prepareReviewPhoto(file)));
+    }
+    feedback.textContent = "Sending your review…";
     await supabaseRequest("testimonials", {
       data: {
         customer_name: String(fields.get("name") || "").trim(),
@@ -243,13 +359,19 @@ form.addEventListener("submit", async (event) => {
         rating: Number(fields.get("rating")),
         review: String(fields.get("review") || "").trim(),
         review_consent: fields.has("consent"),
+        ...(photoPaths.length ? { submitted_photos: photoPaths } : {}),
       },
     });
     form.reset();
+    selectedPhotos = [];
+    renderSelectedPhotos();
     updateRatingText();
     feedback.textContent = "Thank you! Your review has been submitted and is pending moderator approval.";
-  } catch {
-    feedback.textContent = "Your review could not be confirmed. Please try again.";
+  } catch (error) {
+    feedback.textContent =
+      error instanceof PhotoUploadError
+        ? error.message
+        : "Your review could not be confirmed. Please try again.";
   } finally {
     submit.disabled = false;
   }
