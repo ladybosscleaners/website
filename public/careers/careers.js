@@ -125,7 +125,6 @@ const requiredMessages = {
   email: "Enter your email address.",
   phone: "Enter your phone number.",
   city: "Enter your current city.",
-  zip: "Enter your ZIP code.",
   years: "Enter your years of cleaning experience.",
   privacy: "Please confirm that you have read the Privacy Policy.",
 };
