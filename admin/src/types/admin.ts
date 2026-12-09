@@ -64,6 +64,9 @@ export interface Testimonial {
   photos: string[];
   /** Short-lived links to the customer's private uploads (added by the admin client). */
   submitted_photo_urls?: string[];
+  submitted_profile_photo?: string | null;
+  /** Short-lived link to the customer's private profile photo (added by the admin client). */
+  submitted_profile_url?: string | null;
   /** Public links of photos shown on the website. */
   photo_urls?: string[];
 }

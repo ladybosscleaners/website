@@ -177,7 +177,10 @@ const asPaths = (v: unknown) => (Array.isArray(v) ? v.filter((p): p is string =>
 
 // Adds signed links (1 hour) for private customer uploads and public links for shown photos.
 async function attachPhotoUrls(rows: Json[]) {
-  const allSubmitted = rows.flatMap((r) => asPaths(r.submitted_photos));
+  const allSubmitted = rows.flatMap((r) => [
+    ...asPaths(r.submitted_photos),
+    ...(typeof r.submitted_profile_photo === "string" ? [r.submitted_profile_photo] : []),
+  ]);
   const signed = new Map<string, string>();
   if (allSubmitted.length) {
     const { data } = await supabase.storage.from(SUBMITTED_BUCKET).createSignedUrls(allSubmitted, 3600);
@@ -185,6 +188,8 @@ async function attachPhotoUrls(rows: Json[]) {
   }
   for (const r of rows) {
     r.submitted_photo_urls = asPaths(r.submitted_photos).map((p) => signed.get(p)).filter(Boolean);
+    r.submitted_profile_url =
+      typeof r.submitted_profile_photo === "string" ? signed.get(r.submitted_profile_photo) ?? null : null;
     r.photo_urls = asPaths(r.photos).map(
       (p) => supabase.storage.from(PUBLIC_PHOTO_BUCKET).getPublicUrl(p).data.publicUrl,
     );
@@ -193,45 +198,82 @@ async function attachPhotoUrls(rows: Json[]) {
 
 async function getTestimonialPhotos(id: string) {
   const rows = check(
-    await supabase.from("testimonials").select("id, submitted_photos, photos").eq("id", id).limit(1),
+    await supabase
+      .from("testimonials")
+      .select("id, submitted_photos, photos, submitted_profile_photo, image_path")
+      .eq("id", id)
+      .limit(1),
   );
   if (!rows?.length) fail(404, "Testimonial not found.");
-  return { submitted: asPaths(rows![0].submitted_photos), shown: asPaths(rows![0].photos) };
+  const row = rows![0];
+  return {
+    submitted: asPaths(row.submitted_photos),
+    shown: asPaths(row.photos),
+    profile: typeof row.submitted_profile_photo === "string" ? row.submitted_profile_photo : null,
+    imagePath: typeof row.image_path === "string" ? row.image_path : null,
+  };
 }
 
-// Copies the customer's private photos into the public bucket and lists them on the review.
+// Only files the admin portal uploaded live in storage; /testimonials/photos/... are site files.
+const storedImage = (path: string | null) => (path && !path.startsWith("/") ? path : null);
+
+async function copyToPublic(path: string, target: string) {
+  const { data, error } = await supabase.storage.from(SUBMITTED_BUCKET).download(path);
+  if (error || !data) fail(500, "A customer photo could not be read. Try again.");
+  const up = await supabase.storage
+    .from(PUBLIC_PHOTO_BUCKET)
+    .upload(target, data!, { contentType: "image/jpeg", upsert: false });
+  if (up.error) fail(500, "A photo could not be published. Try again.");
+}
+
+// Copies the customer's private photos (cleaning photos and profile photo) into the
+// public bucket and attaches them to the review.
 async function showPhotos(id: string) {
-  const { submitted, shown } = await getTestimonialPhotos(id);
-  if (!submitted.length) fail(400, "This review has no customer photos.");
+  const { submitted, shown, profile, imagePath } = await getTestimonialPhotos(id);
+  if (!submitted.length && !profile) fail(400, "This review has no customer photos.");
   const published: string[] = [];
+  const updates: Json = {};
   try {
-    for (const path of submitted) {
-      const { data, error } = await supabase.storage.from(SUBMITTED_BUCKET).download(path);
-      if (error || !data) fail(500, "A customer photo could not be read. Try again.");
-      const target = `customer/${randomHex()}.jpg`;
-      const up = await supabase.storage
-        .from(PUBLIC_PHOTO_BUCKET)
-        .upload(target, data!, { contentType: "image/jpeg", upsert: false });
-      if (up.error) fail(500, "A photo could not be published. Try again.");
-      published.push(target);
+    if (submitted.length) {
+      for (const path of submitted) {
+        const target = `customer/${randomHex()}.jpg`;
+        await copyToPublic(path, target);
+        published.push(target);
+      }
+      updates.photos = [...published];
     }
-    const rows = check(
-      await supabase.from("testimonials").update({ photos: published }).eq("id", id).select(),
-    );
+    if (profile) {
+      const target = `admin/${randomHex()}.jpg`;
+      await copyToPublic(profile, target);
+      published.push(target);
+      updates.image_path = target;
+      updates.image_url = supabase.storage.from(PUBLIC_PHOTO_BUCKET).getPublicUrl(target).data.publicUrl;
+      updates.photo_consent = true;
+    }
+    const rows = check(await supabase.from("testimonials").update(updates).eq("id", id).select());
     if (!rows?.length) fail(404, "Testimonial not found.");
   } catch (err) {
     if (published.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(published);
     throw err;
   }
-  if (shown.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(shown);
-  return { photos: published };
+  const old = [...(submitted.length ? shown : []), ...(profile && storedImage(imagePath) ? [imagePath!] : [])];
+  if (old.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(old);
+  return { shown: true };
 }
 
 async function hidePhotos(id: string) {
-  const { shown } = await getTestimonialPhotos(id);
-  check(await supabase.from("testimonials").update({ photos: [] }).eq("id", id));
-  if (shown.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(shown);
-  return { photos: [] };
+  const { shown, profile, imagePath } = await getTestimonialPhotos(id);
+  const updates: Json = { photos: [] };
+  const old = [...shown];
+  if (profile) {
+    updates.image_path = null;
+    updates.image_url = null;
+    updates.photo_consent = false;
+    if (storedImage(imagePath)) old.push(imagePath!);
+  }
+  check(await supabase.from("testimonials").update(updates).eq("id", id));
+  if (old.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(old);
+  return { shown: false };
 }
 
 async function createTestimonial(body: Json) {
@@ -328,9 +370,10 @@ async function deleteTestimonial(id: string) {
   if (imagePath && !imagePath.startsWith("/")) {
     await supabase.storage.from("testimonial-photos").remove([imagePath]).catch(() => undefined);
   }
-  const { submitted, shown } = await getTestimonialPhotos(id);
+  const { submitted, shown, profile } = await getTestimonialPhotos(id);
   check(await supabase.from("testimonials").delete().eq("id", id));
-  if (submitted.length) await supabase.storage.from(SUBMITTED_BUCKET).remove(submitted).catch(() => undefined);
+  const privateFiles = profile ? [...submitted, profile] : submitted;
+  if (privateFiles.length) await supabase.storage.from(SUBMITTED_BUCKET).remove(privateFiles).catch(() => undefined);
   if (shown.length) await supabase.storage.from(PUBLIC_PHOTO_BUCKET).remove(shown).catch(() => undefined);
   return { deleted: true, id };
 }

@@ -24,6 +24,11 @@ const PUBLISHABLE_KEY = "sb_publishable_5xNiOBY09IPWsHo3Z2zjww_XFn5Xlwo";
 const MAX_PHOTOS = 6;
 const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 let selectedPhotos = [];
+let profilePhoto = null;
+const profileInput = document.querySelector("#review-profile-photo");
+const profilePreview = document.querySelector("#review-profile-preview");
+const profileRemove = document.querySelector("#review-profile-remove");
+const profilePlaceholder = profilePreview ? profilePreview.innerHTML : "";
 
 class PhotoUploadError extends Error {}
 
@@ -294,15 +299,51 @@ if (photoInput) {
   });
 }
 
+function renderProfilePhoto() {
+  if (!profilePreview) return;
+  const old = profilePreview.querySelector("img");
+  if (old) URL.revokeObjectURL(old.src);
+  if (profilePhoto) {
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(profilePhoto);
+    img.alt = "";
+    profilePreview.replaceChildren(img);
+  } else {
+    profilePreview.innerHTML = profilePlaceholder;
+  }
+  if (profileRemove) profileRemove.hidden = !profilePhoto;
+}
+
+if (profileInput) {
+  profileInput.addEventListener("change", () => {
+    const file = profileInput.files[0];
+    profileInput.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > MAX_SOURCE_BYTES) {
+      feedback.textContent = "Please choose a JPG, PNG or WebP photo under 25 MB.";
+      return;
+    }
+    feedback.textContent = "";
+    profilePhoto = file;
+    renderProfilePhoto();
+  });
+}
+if (profileRemove) {
+  profileRemove.addEventListener("click", () => {
+    profilePhoto = null;
+    renderProfilePhoto();
+  });
+}
+
 // Shrinks a photo to at most 1600px on its longest side and re-encodes it as JPEG.
-async function prepareReviewPhoto(file) {
+async function prepareReviewPhoto(file, maxSide = 1600) {
   let bitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
     throw new PhotoUploadError(`“${file.name}” could not be read. Please use a JPG, PNG or WebP photo.`);
   }
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -335,6 +376,11 @@ form.addEventListener("submit", async (event) => {
   feedback.textContent = "Sending your review…";
   const fields = new FormData(form);
   try {
+    let profilePath = null;
+    if (profilePhoto) {
+      feedback.textContent = "Uploading your profile photo…";
+      profilePath = await uploadReviewPhoto(await prepareReviewPhoto(profilePhoto, 800));
+    }
     const photoPaths = [];
     for (const [index, file] of selectedPhotos.entries()) {
       feedback.textContent = `Uploading photo ${index + 1} of ${selectedPhotos.length}…`;
@@ -350,11 +396,14 @@ form.addEventListener("submit", async (event) => {
         review: String(fields.get("review") || "").trim(),
         review_consent: fields.has("consent"),
         ...(photoPaths.length ? { submitted_photos: photoPaths } : {}),
+        ...(profilePath ? { submitted_profile_photo: profilePath } : {}),
       },
     });
     form.reset();
     selectedPhotos = [];
     renderSelectedPhotos();
+    profilePhoto = null;
+    renderProfilePhoto();
     updateRatingText();
     feedback.textContent = "Thank you! Your review has been submitted and is pending moderator approval.";
   } catch (error) {

@@ -227,11 +227,11 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
         method: "PATCH",
         body: JSON.stringify({ status, is_published }),
       });
-      const photoCount = item.submitted_photos?.length ?? 0;
+      const photoCount = customerPhotoCount(item);
       if (
         is_published &&
         photoCount > 0 &&
-        !(item.photos?.length) &&
+        !customerPhotosShown(item) &&
         window.confirm(
           `This review is now published. Also show the customer's ${photoCount} photo${photoCount === 1 ? "" : "s"} on the website?`,
         )
@@ -245,6 +245,11 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
       setMessage(err instanceof Error ? err.message : "Update failed.");
     }
   }
+
+  const customerPhotoCount = (item: Testimonial) =>
+    (item.submitted_photos?.length ?? 0) + (item.submitted_profile_photo ? 1 : 0);
+  const customerPhotosShown = (item: Testimonial) =>
+    (item.photos?.length ?? 0) > 0 || Boolean(item.submitted_profile_photo && item.image_url);
 
   async function setPhotosShown(item: Testimonial, show: boolean) {
     setMessage(show ? "Publishing photos..." : "Hiding photos...");
@@ -563,20 +568,29 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                 </div>
               )}
 
-              {(item.submitted_photo_urls?.length ?? 0) > 0 && (
+              {customerPhotoCount(item) > 0 && (
                 <div style={{ margin: "12px 0", display: "grid", gap: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <strong style={{ fontSize: "0.95rem" }}>
-                      Customer photos ({item.submitted_photo_urls!.length})
+                      Customer photos ({customerPhotoCount(item)})
                     </strong>
-                    {(item.photos?.length ?? 0) > 0 ? (
+                    {customerPhotosShown(item) ? (
                       <span className="badge badge-approved">Shown on website</span>
                     ) : (
                       <span className="badge badge-draft">Hidden</span>
                     )}
                   </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {item.submitted_photo_urls!.map((url, i) => (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    {item.submitted_profile_url && (
+                      <a href={item.submitted_profile_url} target="_blank" rel="noopener noreferrer" title="Profile photo">
+                        <img
+                          src={item.submitted_profile_url}
+                          alt={`Profile photo from ${item.customer_name}`}
+                          style={{ width: 72, height: 72, objectFit: "cover", borderRadius: "50%", display: "block" }}
+                        />
+                      </a>
+                    )}
+                    {(item.submitted_photo_urls ?? []).map((url, i) => (
                       <a key={url} href={url} target="_blank" rel="noopener noreferrer">
                         <img
                           src={url}
@@ -587,7 +601,7 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                     ))}
                   </div>
                   <div>
-                    {(item.photos?.length ?? 0) > 0 ? (
+                    {customerPhotosShown(item) ? (
                       <button type="button" className="btn btn-secondary" onClick={() => setPhotosShown(item, false)}>
                         Hide photos from website
                       </button>
@@ -597,7 +611,7 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                       </button>
                     )}
                   </div>
-                  {!item.is_published && (item.photos?.length ?? 0) > 0 && (
+                  {!item.is_published && customerPhotosShown(item) && (
                     <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
                       Photos appear once the review itself is published.
                     </span>
@@ -605,7 +619,7 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                 </div>
               )}
 
-              {!(item.submitted_photo_urls?.length) && (item.photo_urls?.length ?? 0) > 0 && (
+              {!(item.submitted_photos?.length) && (item.photo_urls?.length ?? 0) > 0 && (
                 <div style={{ margin: "12px 0", display: "grid", gap: 8 }}>
                   <strong style={{ fontSize: "0.95rem" }}>Cleaning photos ({item.photo_urls!.length})</strong>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

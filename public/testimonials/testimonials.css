@@ -309,3 +309,52 @@
   line-height: 1;
   cursor: pointer;
 }
+
+.review-profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-profile-row input[type="file"] {
+  flex: 1;
+}
+
+.review-profile-preview {
+  display: grid;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e3e9e6;
+  color: #87989e;
+}
+
+.review-profile-preview svg {
+  width: 30px;
+  height: 30px;
+}
+
+.review-profile-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.review-text-button {
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: #146780;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.review-text-button:hover {
+  background: transparent;
+  color: #0e4f62;
+}
