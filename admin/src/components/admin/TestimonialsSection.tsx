@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { CLEANING_SERVICES, Testimonial } from "@/types/admin";
+import { PhotoCropper } from "./PhotoCropper";
 
 interface Props {
   mode: "list" | "add";
@@ -31,6 +32,8 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imagePath, setImagePath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [originalPhoto, setOriginalPhoto] = useState<File | null>(null);
 
   const loadTestimonials = useCallback(async () => {
     setLoading(true);
@@ -66,6 +69,8 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
     setReviewDate(new Date().toISOString().slice(0, 10));
     setImageUrl(null);
     setImagePath(null);
+    setOriginalPhoto(null);
+    setCropFile(null);
   }
 
   function startEdit(item: Testimonial) {
@@ -79,6 +84,33 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
     setReviewDate(item.review_date || new Date().toISOString().slice(0, 10));
     setImageUrl(item.image_url);
     setImagePath(item.image_path);
+    setOriginalPhoto(null);
+  }
+
+  function choosePhoto(file: File | undefined) {
+    if (!file) return;
+    setMessage("");
+    setOriginalPhoto(file);
+    setCropFile(file);
+  }
+
+  async function recropPhoto() {
+    setMessage("");
+    if (originalPhoto) {
+      setCropFile(originalPhoto);
+      return;
+    }
+    if (!imageUrl) return;
+    try {
+      const res = await fetch(imageUrl);
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      const file = new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" });
+      setOriginalPhoto(file);
+      setCropFile(file);
+    } catch {
+      setMessage("This photo could not be opened for cropping. Choose the file again.");
+    }
   }
 
   async function handlePhotoUpload(file: File | undefined) {
@@ -268,7 +300,10 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                 className="input"
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                onChange={(e) => handlePhotoUpload(e.target.files?.[0])}
+                onChange={(e) => {
+                  choosePhoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
               />
             </label>
             {uploading && <p>Uploading photo...</p>}
@@ -279,17 +314,31 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
                   alt="Customer preview"
                   style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 10 }}
                 />
+                <button type="button" className="btn btn-secondary" onClick={recropPhoto}>
+                  Crop Photo
+                </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
                   onClick={() => {
                     setImageUrl(null);
                     setImagePath(null);
+                    setOriginalPhoto(null);
                   }}
                 >
                   Remove Photo
                 </button>
               </div>
+            )}
+            {cropFile && (
+              <PhotoCropper
+                file={cropFile}
+                onCancel={() => setCropFile(null)}
+                onApply={(cropped) => {
+                  setCropFile(null);
+                  void handlePhotoUpload(cropped);
+                }}
+              />
             )}
           </div>
 

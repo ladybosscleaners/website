@@ -170,7 +170,6 @@ export default function AdminLoginPage() {
                 required
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="ladybosscleaners@outlook.com"
               />
             </label>
             <button className="btn" type="submit" disabled={loading}>
@@ -200,7 +199,6 @@ export default function AdminLoginPage() {
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="ladybosscleaners@outlook.com"
               />
             </label>
 

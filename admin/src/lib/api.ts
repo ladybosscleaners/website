@@ -40,7 +40,12 @@ function check<T>(result: { data: T; error: PostgrestError | null }): T {
       fail(403, "Administrator access is not authorized for this account.");
     }
     if (result.error.code === "23505") fail(409, "An entry with that key already exists.");
-    if (result.error.code?.startsWith("23")) fail(400, result.error.message);
+    if (result.error.message.includes("customer_email")) {
+      fail(400, "Enter a valid customer email address, or leave it blank.");
+    }
+    if (result.error.code?.startsWith("23")) {
+      fail(400, "Some details are not valid. Check the form and try again.");
+    }
     fail(500, "The database request failed. Try again.");
   }
   return result.data;
@@ -58,6 +63,13 @@ export function slugify(text: string): string {
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function checkEmail(v: unknown) {
+  const email = str(v).trim();
+  if (email && (email.length > 254 || !EMAIL_RE.test(email))) {
+    fail(400, "Enter a valid customer email address, or leave it blank.");
+  }
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function requireAdmin() {
@@ -167,6 +179,7 @@ async function createTestimonial(body: Json) {
   const customerName = str(body.customer_name).trim();
   const review = str(body.review).trim();
   if (!customerName || !review) fail(400, "Customer name and review are required.");
+  checkEmail(body.customer_email);
   const record = {
     customer_name: customerName,
     display_name: str(body.display_name).trim() || formatDisplayName(customerName),
@@ -198,6 +211,10 @@ async function updateTestimonial(id: string, body: Json) {
   }
   if (updates.is_published === true && updates.status != null && updates.status !== "approved") {
     fail(400, "Only approved testimonials can be published.");
+  }
+  if ("customer_email" in updates) {
+    checkEmail(updates.customer_email);
+    updates.customer_email = str(updates.customer_email).trim();
   }
   if (["pending", "rejected", "draft"].includes(str(updates.status))) updates.is_published = false;
   if (updates.status === "approved" && !str(updates.display_name).trim()) {
