@@ -82,14 +82,8 @@ async function login(body: Json) {
   const identifier = str(body.identifier).trim();
   const password = str(body.password);
   if (!identifier || !password) fail(401, "Invalid admin credentials.");
-  let email = identifier;
-  if (!identifier.includes("@")) {
-    const { data, error } = await supabase.rpc("ladyboss_admin_login_email", {
-      login_username: identifier,
-    });
-    if (error || typeof data !== "string" || !data) fail(401, "Invalid admin credentials.");
-    email = data as string;
-  }
+  if (!identifier.includes("@")) fail(401, "Sign in with your administrator email address.");
+  const email = identifier;
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) fail(401, "Invalid admin credentials.");
   try {

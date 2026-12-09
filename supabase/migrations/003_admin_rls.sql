@@ -27,21 +27,9 @@ $$;
 revoke all on function public.ladyboss_is_admin() from public, anon;
 grant execute on function public.ladyboss_is_admin() to authenticated;
 
--- 2. Username sign-in ("admin" instead of the full email).
--- Returns the sign-in email only for an active admin username, nothing otherwise.
-create or replace function public.ladyboss_admin_login_email(login_username text)
-returns text
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select email from public.admin_profiles
-  where lower(username) = lower(btrim(login_username)) and is_active
-  limit 1;
-$$;
-revoke all on function public.ladyboss_admin_login_email(text) from public;
-grant execute on function public.ladyboss_admin_login_email(text) to anon, authenticated;
+-- 2. (No username lookup: admins sign in with their email, so no admin data is
+--    exposed to anonymous visitors.)
+drop function if exists public.ladyboss_admin_login_email(text);
 
 -- 3. admin_profiles: an admin can read their own profile row. No writes from the browser.
 alter table public.admin_profiles enable row level security;
@@ -53,6 +41,10 @@ create policy admin_read_own_profile on public.admin_profiles
   using (user_id = auth.uid() and is_active);
 
 -- 4. Content tables: full management for active admins only.
+alter table public.testimonials enable row level security;
+alter table public.job_listings enable row level security;
+alter table public.job_applications enable row level security;
+alter table public.website_content enable row level security;
 grant select, insert, update, delete on
   public.testimonials, public.job_listings, public.job_applications, public.website_content
   to authenticated;

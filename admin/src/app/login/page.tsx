@@ -63,7 +63,7 @@ export default function AdminLoginPage() {
       window.location.replace("/admin/dashboard/");
     } catch (err) {
       if (err instanceof AdminApiError && err.status === 401) {
-        setError("Check your admin username or email and password, then try again.");
+        setError("Check your admin email and password, then try again.");
       } else {
         setError(err instanceof AdminApiError ? err.message : "The admin service could not be reached. Try again.");
       }
@@ -191,16 +191,16 @@ export default function AdminLoginPage() {
           <form onSubmit={handleLogin} style={{ display: "grid", gap: 14 }}>
             <label>
               <span style={{ display: "block", fontWeight: 700, marginBottom: 6 }}>
-                Admin ID or Email
+                Admin Email
               </span>
               <input
                 className="input"
-                type="text"
+                type="email"
                 autoComplete="username"
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="admin or ladybosscleaners@outlook.com"
+                placeholder="ladybosscleaners@outlook.com"
               />
             </label>
 
