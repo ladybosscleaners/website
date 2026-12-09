@@ -95,7 +95,7 @@ After merging to `main`:
   "Show photos on website" (copied to `testimonial-photos/customer/`, listed in `photos`).
 - **Migrations applied to production** (run in the Supabase SQL Editor, in order):
   001 (this repo), 002 (admin-platform repo), 003 admin RLS, 004 optional email on
-  admin reviews, 005 review photos. Example job status was retired; all 4 roles are Open.
+  admin reviews, 005 review photos, 006 optional review profile photo. Example job status was retired; all 4 roles are Open.
 
 ## Status and test checklist (as of 2026-12-09)
 
