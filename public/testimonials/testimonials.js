@@ -1,5 +1,6 @@
 import { supabaseRequest } from "/supabase.js";
 import { openPhotoViewer } from "/photo-viewer.js";
+import { cropProfilePhoto } from "/photo-cropper.js";
 
 const STORAGE_PUBLIC_BASE =
   "https://eelyfumdhmbepgdrymwl.supabase.co/storage/v1/object/public/testimonial-photos/";
@@ -25,6 +26,8 @@ const MAX_PHOTOS = 6;
 const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 let selectedPhotos = [];
 let profilePhoto = null;
+let profileOriginal = null;
+const profileEdit = document.querySelector("#review-profile-edit");
 const profileInput = document.querySelector("#review-profile-photo");
 const profilePreview = document.querySelector("#review-profile-preview");
 const profileRemove = document.querySelector("#review-profile-remove");
@@ -312,6 +315,7 @@ function renderProfilePhoto() {
     profilePreview.innerHTML = profilePlaceholder;
   }
   if (profileRemove) profileRemove.hidden = !profilePhoto;
+  if (profileEdit) profileEdit.hidden = !profileOriginal;
 }
 
 if (profileInput) {
@@ -324,13 +328,32 @@ if (profileInput) {
       return;
     }
     feedback.textContent = "";
-    profilePhoto = file;
+    void editProfilePhoto(file);
+  });
+}
+
+// Opens the round cropper; keeps the original so the crop can be redone.
+async function editProfilePhoto(original) {
+  try {
+    const cropped = await cropProfilePhoto(original);
+    if (!cropped) return;
+    profileOriginal = original;
+    profilePhoto = cropped;
     renderProfilePhoto();
+  } catch (error) {
+    feedback.textContent = error instanceof Error ? error.message : "This photo could not be opened.";
+  }
+}
+
+if (profileEdit) {
+  profileEdit.addEventListener("click", () => {
+    if (profileOriginal) void editProfilePhoto(profileOriginal);
   });
 }
 if (profileRemove) {
   profileRemove.addEventListener("click", () => {
     profilePhoto = null;
+    profileOriginal = null;
     renderProfilePhoto();
   });
 }
@@ -403,6 +426,7 @@ form.addEventListener("submit", async (event) => {
     selectedPhotos = [];
     renderSelectedPhotos();
     profilePhoto = null;
+    profileOriginal = null;
     renderProfilePhoto();
     updateRatingText();
     feedback.textContent = "Thank you! Your review has been submitted and is pending moderator approval.";
