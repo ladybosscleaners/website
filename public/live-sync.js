@@ -186,7 +186,17 @@ async function syncWebsiteContent() {
       strong.textContent = item.title ? `${item.title}: ` : "";
       const text = document.createElement("span");
       text.textContent = item.description;
-      banner.append(strong, text);
+      const words = document.createElement("p");
+      words.append(strong, text);
+      if (typeof item.image_url === "string" && /^https:\/\//.test(item.image_url)) {
+        const img = document.createElement("img");
+        img.src = item.image_url;
+        img.alt = item.title || "";
+        img.className = "live-banner-img";
+        banner.classList.add("has-image");
+        banner.append(img);
+      }
+      banner.append(words);
       main.prepend(banner);
     } else if (item.section_key === "hero-summary" && item.description) {
       const heroP = main.querySelector(".hero article p");

@@ -192,6 +192,21 @@
   border: 1px solid #c59913;
   color: #142f41;
 }
+.live-banner p {
+  margin: 0;
+}
+.live-banner.has-image {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.live-banner-img {
+  flex: none;
+  width: clamp(88px, 18vw, 160px);
+  max-height: 110px;
+  object-fit: contain;
+  border-radius: 8px;
+}
 
 .home-reviews-grid,
 .live-content-grid {

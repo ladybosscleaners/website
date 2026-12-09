@@ -11,6 +11,26 @@ export function WebsiteContentSection() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
+
+  async function uploadContentImage(file: File | undefined) {
+    if (!file) return;
+    setMessage("");
+    setImageUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await apiRequest<{ public_url: string }>("/api/admin/media?bucket=site-media", {
+        method: "POST",
+        body: fd,
+      });
+      setImageUrl(res.public_url);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setImageUploading(false);
+    }
+  }
   const [isPublished, setIsPublished] = useState(false);
   const [previewItem, setPreviewItem] = useState<WebsiteContentItem | null>(null);
   const [message, setMessage] = useState("");
@@ -143,14 +163,44 @@ export function WebsiteContentSection() {
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
-          <label>
-            Image URL (optional)
-            <input
-              className="input"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-            />
-          </label>
+          <div style={{ display: "grid", gap: 6 }}>
+            <label>
+              Image (optional)
+              <input
+                className="input"
+                placeholder="Paste an image link, or upload below"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+              />
+            </label>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <label className="btn btn-secondary" style={{ position: "relative", cursor: imageUploading ? "default" : "pointer", opacity: imageUploading ? 0.6 : 1 }}>
+                {imageUploading ? "Uploading..." : imageUrl ? "Replace image" : "Upload image"}
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                  disabled={imageUploading}
+                  style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    void uploadContentImage(file);
+                  }}
+                />
+              </label>
+              {imageUrl && !imageUploading && (
+                <>
+                  <img src={imageUrl} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8 }} />
+                  <button type="button" className="btn btn-secondary" onClick={() => setImageUrl("")}>
+                    Remove
+                  </button>
+                </>
+              )}
+            </div>
+            <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+              From your computer, phone, or a synced Google Drive folder. JPG, PNG or WebP up to 5 MB.
+            </span>
+          </div>
         </div>
         <label>
           Description
