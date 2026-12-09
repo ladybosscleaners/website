@@ -99,7 +99,7 @@ After merging to `main`:
 
 ## Email
 
-`ladybosscleaners@outlook.com` is the site contact address. The booking and careers forms do not send email.
+`ladybosscleaners300@gmail.com` is the site contact address. `ladybosscleaners@outlook.com` is the Supabase admin sign-in account. The booking and careers forms do not send email.
 
 ## Access
 

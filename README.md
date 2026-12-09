@@ -69,4 +69,4 @@ GitHub Pages redirects `ladybosscleaners.com` to `www.ladybosscleaners.com` and 
 ## Notes
 
 - Booking forms are client-side previews. Review and career submissions are stored in Supabase and do not send email notifications.
-- The site links to ladybosscleaners@outlook.com for direct email enquiries.
+- The site links to ladybosscleaners300@gmail.com for direct email enquiries.
