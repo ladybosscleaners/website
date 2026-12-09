@@ -186,6 +186,18 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
         method: "PATCH",
         body: JSON.stringify({ status, is_published }),
       });
+      const photoCount = item.submitted_photos?.length ?? 0;
+      if (
+        is_published &&
+        photoCount > 0 &&
+        !(item.photos?.length) &&
+        window.confirm(
+          `This review is now published. Also show the customer's ${photoCount} photo${photoCount === 1 ? "" : "s"} on the website?`,
+        )
+      ) {
+        await apiRequest(`/api/admin/testimonials/${item.id}/show-photos`, { method: "POST" });
+        setMessage("Review and photos are now on the website.");
+      }
       await loadTestimonials();
       onChanged();
     } catch (err) {

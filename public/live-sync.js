@@ -21,6 +21,37 @@ function resolvePhotoUrl(imageUrl, imagePath) {
   return null;
 }
 
+let homeLightbox = null;
+
+function openHomeLightbox(src, alt) {
+  if (!homeLightbox) {
+    homeLightbox = document.createElement("dialog");
+    homeLightbox.className = "home-photo-lightbox";
+    homeLightbox.setAttribute("aria-label", "Customer photo");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Close photo";
+    close.addEventListener("click", () => homeLightbox.close());
+    homeLightbox.append(close, document.createElement("img"));
+    homeLightbox.addEventListener("click", (event) => {
+      if (event.target === homeLightbox) homeLightbox.close();
+    });
+    document.body.append(homeLightbox);
+  }
+  const img = homeLightbox.querySelector("img");
+  img.src = src;
+  img.alt = alt;
+  if (typeof homeLightbox.showModal === "function") homeLightbox.showModal();
+}
+
+function shownPhotoUrls(photos) {
+  return Array.isArray(photos)
+    ? photos
+        .filter((path) => typeof path === "string" && /^customer\/[0-9a-f]{32}\.jpg$/.test(path))
+        .map((path) => `${STORAGE_PUBLIC_BASE}${path}`)
+    : [];
+}
+
 async function syncHomepageReviews() {
   const section = document.querySelector("#reviews");
   if (!section) return;
@@ -30,7 +61,7 @@ async function syncHomepageReviews() {
     rows = await supabaseRequest("testimonials", {
       query: {
         select:
-          "display_name,customer_location,service_type,rating,review,photo_consent,image_path,image_url,review_date,created_at",
+          "display_name,customer_location,service_type,rating,review,photo_consent,image_path,image_url,photos,review_date,created_at",
         order: "review_date.desc,created_at.desc",
         limit: "3",
       },
@@ -112,6 +143,28 @@ async function syncHomepageReviews() {
     const quote = document.createElement("p");
     quote.textContent = r.review;
     card.appendChild(quote);
+
+    const photos = shownPhotoUrls(r.photos);
+    if (photos.length) {
+      const gallery = document.createElement("div");
+      gallery.className = "home-review-gallery";
+      photos.forEach((src, index) => {
+        const label = `Cleaning photo ${index + 1} from ${r.display_name}`;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", `View ${label}`);
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = label;
+        img.width = 64;
+        img.height = 64;
+        img.loading = "lazy";
+        button.append(img);
+        button.addEventListener("click", () => openHomeLightbox(src, label));
+        gallery.append(button);
+      });
+      card.appendChild(gallery);
+    }
 
     grid.appendChild(card);
   }

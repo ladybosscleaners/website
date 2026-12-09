@@ -242,3 +242,45 @@
   object-fit: cover;
   border-radius: 12px;
 }
+
+/* Customer photos on homepage review cards */
+.home-review-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.home-review-gallery button {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.home-review-gallery img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.home-review-gallery button:focus-visible {
+  outline: 3px solid #146780;
+  outline-offset: 2px;
+}
+.home-photo-lightbox {
+  border: 0;
+  border-radius: 18px;
+  padding: 18px;
+  max-width: min(90vw, 800px);
+}
+.home-photo-lightbox::backdrop {
+  background: #142f41bb;
+}
+.home-photo-lightbox img {
+  display: block;
+  max-height: 65vh;
+  max-width: 100%;
+  margin-top: 14px;
+  border-radius: 10px;
+}
