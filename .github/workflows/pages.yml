@@ -23,8 +23,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      # Build the admin portal (admin/) as static files for /admin/
+      - name: Build admin portal
+        working-directory: admin
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r public/. _site/
+          mkdir -p _site/admin
+          cp -r admin/out/. _site/admin/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

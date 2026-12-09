@@ -1,0 +1,377 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { API_BASE, apiRequest } from "@/lib/api";
+import { AdminProfile, MediaFile, WebsiteContentItem } from "@/types/admin";
+
+export function WebsiteContentSection() {
+  const [items, setItems] = useState<WebsiteContentItem[]>([]);
+  const [editing, setEditing] = useState<WebsiteContentItem | null>(null);
+  const [sectionKey, setSectionKey] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [isPublished, setIsPublished] = useState(false);
+  const [previewItem, setPreviewItem] = useState<WebsiteContentItem | null>(null);
+  const [message, setMessage] = useState("");
+
+  const loadContent = useCallback(async () => {
+    const res = await apiRequest<{ content: WebsiteContentItem[] }>("/api/admin/content");
+    setItems(res.content);
+  }, []);
+
+  useEffect(() => {
+    loadContent().catch((err) => setMessage(err.message));
+  }, [loadContent]);
+
+  function resetForm() {
+    setEditing(null);
+    setSectionKey("");
+    setTitle("");
+    setDescription("");
+    setImageUrl("");
+    setIsPublished(false);
+  }
+
+  function startEdit(item: WebsiteContentItem) {
+    setEditing(item);
+    setSectionKey(item.section_key);
+    setTitle(item.title);
+    setDescription(item.description || "");
+    setImageUrl(item.image_url || "");
+    setIsPublished(item.is_published);
+    setMessage("");
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setMessage("");
+    try {
+      if (editing) {
+        await apiRequest(`/api/admin/content/${editing.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            title,
+            description,
+            image_url: imageUrl || null,
+            is_published: isPublished,
+          }),
+        });
+        setMessage("Content section updated.");
+      } else {
+        await apiRequest("/api/admin/content", {
+          method: "POST",
+          body: JSON.stringify({
+            section_key: sectionKey,
+            title,
+            description,
+            image_url: imageUrl || null,
+            is_published: isPublished,
+          }),
+        });
+        setMessage("Content section saved.");
+      }
+      resetForm();
+      await loadContent();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed to save content.");
+    }
+  }
+
+  async function togglePublish(item: WebsiteContentItem) {
+    setMessage("");
+    try {
+      await apiRequest(`/api/admin/content/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_published: !item.is_published }),
+      });
+      await loadContent();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed to update publish state.");
+    }
+  }
+
+  async function remove(id: string) {
+    if (!window.confirm("Delete this content entry?")) return;
+    setMessage("");
+    try {
+      await apiRequest(`/api/admin/content/${id}`, { method: "DELETE" });
+      if (editing?.id === id) resetForm();
+      await loadContent();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed to delete content.");
+    }
+  }
+
+  return (
+    <section style={{ display: "grid", gap: 18 }}>
+      {message && <p role="status">{message}</p>}
+      <form className="card" onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
+        <h3 style={{ margin: 0 }}>
+          {editing ? `Edit Content Section (${editing.section_key})` : "Add Dynamic Content Section"}
+        </h3>
+        <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.9rem" }}>
+          Use <code>homepage-announcement</code> (top banner), <code>hero-summary</code>, or{" "}
+          <code>reviews-intro</code> to update homepage sections directly, or any custom key to
+          publish a card under <em>Latest updates</em>.
+        </p>
+        <div className="form-grid">
+          <label>
+            Section Key *
+            <input
+              className="input"
+              required
+              disabled={Boolean(editing)}
+              list="content-section-keys"
+              placeholder="e.g. homepage-announcement"
+              value={sectionKey}
+              onChange={(e) => setSectionKey(e.target.value)}
+            />
+            <datalist id="content-section-keys">
+              <option value="homepage-announcement" />
+              <option value="hero-summary" />
+              <option value="reviews-intro" />
+              <option value="seasonal-promo" />
+            </datalist>
+          </label>
+          <label>
+            Title *
+            <input
+              className="input"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <label>
+            Image URL (optional)
+            <input
+              className="input"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+            />
+          </label>
+        </div>
+        <label>
+          Description
+          <textarea
+            className="input"
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <input
+            type="checkbox"
+            checked={isPublished}
+            onChange={(e) => setIsPublished(e.target.checked)}
+          />
+          <span>Publish on website</span>
+        </label>
+        <div className="toolbar" style={{ marginBottom: 0 }}>
+          <button type="submit" className="btn">
+            {editing ? "Update Content" : "Save Content Entry"}
+          </button>
+          {editing && (
+            <button type="button" className="btn btn-secondary" onClick={resetForm}>
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+
+      {previewItem && (
+        <div className="card" style={{ borderColor: "var(--teal)" }}>
+          <strong>Preview: {previewItem.title}</strong>
+          <p>{previewItem.description}</p>
+          {previewItem.image_url && (
+            <img
+              src={previewItem.image_url}
+              alt={previewItem.title}
+              style={{ maxWidth: 260, borderRadius: 10 }}
+            />
+          )}
+          <div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setPreviewItem(null)}
+            >
+              Close Preview
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "grid", gap: 12 }}>
+        {items.map((item) => (
+          <article key={item.id} className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap" }}>
+              <div>
+                <strong>{item.title}</strong>{" "}
+                <span style={{ color: "var(--muted)" }}>({item.section_key})</span>
+              </div>
+              <span className={`badge ${item.is_published ? "badge-approved" : ""}`}>
+                {item.is_published ? "Published" : "Draft"}
+              </span>
+            </div>
+            <p>{item.description}</p>
+            <div className="toolbar" style={{ marginBottom: 0 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => startEdit(item)}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPreviewItem(item)}
+              >
+                Preview
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => togglePublish(item)}
+              >
+                {item.is_published ? "Unpublish" : "Publish"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => remove(item.id)}
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        ))}
+        {items.length === 0 && <div className="card">No dynamic content entries yet.</div>}
+      </div>
+    </section>
+  );
+}
+
+export function MediaSection() {
+  const [bucket, setBucket] = useState<"site-media" | "testimonial-photos">("site-media");
+  const [files, setFiles] = useState<MediaFile[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const loadFiles = useCallback(async () => {
+    const res = await apiRequest<{ files: MediaFile[] }>(`/api/admin/media?bucket=${bucket}`);
+    setFiles(res.files);
+  }, [bucket]);
+
+  useEffect(() => {
+    loadFiles().catch((err) => setMessage(err.message));
+  }, [loadFiles]);
+
+  async function handleUpload(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    setMessage("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      await apiRequest(`/api/admin/media?bucket=${bucket}`, {
+        method: "POST",
+        body: fd,
+      });
+      await loadFiles();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removeFile(path: string) {
+    if (!window.confirm(`Delete ${path}?`)) return;
+    setMessage("");
+    try {
+      await apiRequest(
+        `/api/admin/media?bucket=${encodeURIComponent(bucket)}&path=${encodeURIComponent(path)}`,
+        { method: "DELETE" },
+      );
+      await loadFiles();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Delete failed.");
+    }
+  }
+
+  return (
+    <section>
+      {message && <p role="alert">{message}</p>}
+      <div className="toolbar">
+        <select
+          className="input"
+          style={{ maxWidth: 220 }}
+          value={bucket}
+          onChange={(e) => setBucket(e.target.value as "site-media" | "testimonial-photos")}
+        >
+          <option value="site-media">site-media</option>
+          <option value="testimonial-photos">testimonial-photos</option>
+        </select>
+        <input
+          type="file"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+          onChange={(e) => handleUpload(e.target.files?.[0])}
+        />
+        {uploading && <span>Uploading...</span>}
+      </div>
+      <div className="stats-grid">
+        {files.map((f) => (
+          <article key={f.name} className="card">
+            <img
+              src={f.public_url}
+              alt={f.name}
+              style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 10 }}
+            />
+            <p style={{ fontSize: "0.85rem", wordBreak: "break-all" }}>{f.name}</p>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => navigator.clipboard?.writeText(f.public_url)}
+              >
+                Copy URL
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => removeFile(f.name)}
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        ))}
+        {files.length === 0 && <div className="card">No files in {bucket}.</div>}
+      </div>
+    </section>
+  );
+}
+
+export function SettingsSection({ admin }: { admin: AdminProfile }) {
+  return (
+    <section className="card" style={{ display: "grid", gap: 10 }}>
+      <h3 style={{ margin: 0 }}>Administrator Account</h3>
+      <p style={{ margin: 0 }}>
+        <strong>Name:</strong> {admin.full_name || "Administrator"}
+      </p>
+      <p style={{ margin: 0 }}>
+        <strong>Email:</strong> {admin.email}
+      </p>
+      <p style={{ margin: 0 }}>
+        <strong>Role:</strong> {admin.role}
+      </p>
+      <p style={{ margin: 0 }}>
+        <strong>Data source:</strong> <code>{API_BASE}</code>
+      </p>
+    </section>
+  );
+}

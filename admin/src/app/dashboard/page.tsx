@@ -1,0 +1,193 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { AdminApiError, LOGIN_PATH, apiRequest } from "@/lib/api";
+import { AdminProfile, DashboardStats } from "@/types/admin";
+import { TestimonialsSection } from "@/components/admin/TestimonialsSection";
+import {
+  JobApplicationsSection,
+  JobListingsSection,
+} from "@/components/admin/JobsSection";
+import {
+  MediaSection,
+  SettingsSection,
+  WebsiteContentSection,
+} from "@/components/admin/ContentAndMediaSection";
+
+type SectionKey =
+  | "dashboard"
+  | "testimonials"
+  | "add-testimonial"
+  | "jobs"
+  | "applications"
+  | "content"
+  | "media"
+  | "settings";
+
+const NAV_ITEMS: { key: SectionKey; label: string }[] = [
+  { key: "dashboard", label: "Dashboard" },
+  { key: "testimonials", label: "Testimonials" },
+  { key: "add-testimonial", label: "Add Testimonial" },
+  { key: "jobs", label: "Job Listings" },
+  { key: "applications", label: "Job Applications" },
+  { key: "content", label: "Website Content" },
+  { key: "media", label: "Media / File Management" },
+  { key: "settings", label: "Settings" },
+];
+
+export default function AdminDashboardPage() {
+  const [admin, setAdmin] = useState<AdminProfile | null>(null);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [section, setSection] = useState<SectionKey>("dashboard");
+  const [selectedJobId, setSelectedJobId] = useState<string | undefined>(undefined);
+  const [loadError, setLoadError] = useState("");
+
+  const loadStats = useCallback(async () => {
+    const s = await apiRequest<DashboardStats>("/api/admin/stats");
+    setStats(s);
+  }, []);
+
+  const loadDashboard = useCallback(async () => {
+    setLoadError("");
+    try {
+      const [profile] = await Promise.all([
+        apiRequest<AdminProfile>("/api/admin/auth/me"),
+        loadStats(),
+      ]);
+      setAdmin(profile);
+    } catch (err) {
+      if (err instanceof AdminApiError && (err.status === 401 || err.status === 403)) {
+        window.location.replace(LOGIN_PATH);
+        return;
+      }
+      setLoadError("The dashboard data could not be loaded. Try again.");
+    }
+  }, [loadStats]);
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  async function handleLogout() {
+    try {
+      await apiRequest("/api/admin/auth/logout", { method: "POST" });
+      window.location.replace(LOGIN_PATH);
+    } catch {
+      window.alert("Sign-out could not be confirmed. Try again.");
+    }
+  }
+
+  if (!admin) {
+    return (
+      <main className="login-shell">
+        {loadError ? (
+          <section className="card login-card">
+            <p role="alert">{loadError}</p>
+            <button type="button" className="btn" onClick={loadDashboard}>Try again</button>
+          </section>
+        ) : <p role="status">Verifying administrator session...</p>}
+      </main>
+    );
+  }
+
+  return (
+    <div className="admin-shell">
+      <aside className="admin-sidebar" aria-label="Admin navigation">
+        <div className="admin-brand">
+          <h1>Ladyboss Cleaners</h1>
+          <small>Private Admin Portal</small>
+        </div>
+
+        {NAV_ITEMS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={`nav-item ${section === item.key ? "active" : ""}`}
+            onClick={() => {
+              if (item.key !== "applications") setSelectedJobId(undefined);
+              setSection(item.key);
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          className="nav-item nav-logout"
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
+      </aside>
+
+      <main className="admin-main">
+        <header style={{ marginBottom: 22 }}>
+          <h2 style={{ margin: 0, fontSize: "1.75rem" }}>
+            {NAV_ITEMS.find((i) => i.key === section)?.label}
+          </h2>
+          <p style={{ margin: "4px 0 0", color: "var(--muted)" }}>
+            Signed in as {admin.full_name || admin.email} ({admin.role})
+          </p>
+        </header>
+
+        {section === "dashboard" && stats && (
+          <section className="stats-grid" aria-label="Dashboard overview">
+            <article className="card">
+              <span>Total Testimonials</span>
+              <p className="stat-value">{stats.total_testimonials}</p>
+            </article>
+            <article className="card">
+              <span>Pending Reviews</span>
+              <p className="stat-value">{stats.pending_reviews}</p>
+            </article>
+            <article className="card">
+              <span>Approved Reviews</span>
+              <p className="stat-value">{stats.approved_reviews}</p>
+            </article>
+            <article className="card">
+              <span>Rejected Reviews</span>
+              <p className="stat-value">{stats.rejected_reviews}</p>
+            </article>
+            <article className="card">
+              <span>Total Job Applications</span>
+              <p className="stat-value">{stats.total_job_applications}</p>
+            </article>
+            <article className="card">
+              <span>Active Job Listings</span>
+              <p className="stat-value">{stats.active_job_listings}</p>
+            </article>
+          </section>
+        )}
+
+        {(section === "testimonials" || section === "add-testimonial") && (
+          <TestimonialsSection
+            mode={section === "add-testimonial" ? "add" : "list"}
+            onDoneAdd={() => setSection("testimonials")}
+            onChanged={loadStats}
+          />
+        )}
+
+        {section === "jobs" && (
+          <JobListingsSection
+            onChanged={loadStats}
+            onOpenApplications={(jobId) => {
+              setSelectedJobId(jobId);
+              setSection("applications");
+            }}
+          />
+        )}
+
+        {section === "applications" && (
+          <JobApplicationsSection initialJobId={selectedJobId} />
+        )}
+
+        {section === "content" && <WebsiteContentSection />}
+
+        {section === "media" && <MediaSection />}
+
+        {section === "settings" && <SettingsSection admin={admin} />}
+      </main>
+    </div>
+  );
+}
