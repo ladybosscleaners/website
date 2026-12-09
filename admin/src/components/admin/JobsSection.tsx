@@ -282,6 +282,13 @@ export function JobListingsSection({ onChanged, onOpenApplications }: JobsProps)
   );
 }
 
+const EMPLOYMENT_LABELS: Record<string, string> = {
+  "full-time": "Full-time",
+  "part-time": "Part-time",
+  temporary: "Temporary",
+  flexible: "Flexible",
+};
+
 export function JobApplicationsSection({ initialJobId }: { initialJobId?: string }) {
   const [apps, setApps] = useState<JobApplication[]>([]);
   const [jobs, setJobs] = useState<JobListing[]>([]);
@@ -372,7 +379,7 @@ export function JobApplicationsSection({ initialJobId }: { initialJobId?: string
           <option value="">All statuses</option>
           {APPLICATION_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s.replace("_", " ")}
+              {s.charAt(0).toUpperCase() + s.slice(1).replace("_", " ")}
             </option>
           ))}
         </select>
@@ -381,80 +388,137 @@ export function JobApplicationsSection({ initialJobId }: { initialJobId?: string
       {message && <p role="alert">{message}</p>}
 
       <div style={{ display: "grid", gap: 14 }}>
-        {apps.map((app) => (
-          <article key={app.id} className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-              <div>
-                <strong>{app.applicant_name}</strong> · {app.email} · {app.phone || "No phone"}
-              </div>
-              <span className={`badge badge-${app.status}`}>{app.status.replace("_", " ")}</span>
-            </div>
-            <pre
-              style={{
-                background: "var(--tint)",
-                padding: 10,
-                borderRadius: 8,
-                fontSize: "0.85rem",
-                overflowX: "auto",
-              }}
-            >
-              {JSON.stringify(app.application_data || {}, null, 2)}
-            </pre>
-            <div className="form-grid" style={{ alignItems: "end" }}>
-              <label>
-                Status
-                <select
-                  className="input"
-                  value={app.status}
-                  onChange={(e) => updateApp(app.id, e.target.value)}
-                >
-                  {APPLICATION_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s.replace("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Internal Recruitment Notes
-                <input
-                  className="input"
-                  value={notesDraft[app.id] ?? app.admin_notes ?? ""}
-                  onChange={(e) =>
-                    setNotesDraft((prev) => ({ ...prev, [app.id]: e.target.value }))
-                  }
-                />
-              </label>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() =>
-                    updateApp(app.id, app.status, notesDraft[app.id] ?? app.admin_notes)
-                  }
-                >
-                  Save Notes
-                </button>
-                {app.resume_path && (
+        {apps.map((app) => {
+          const data = (app.application_data || {}) as Record<string, unknown>;
+          const val = (key: string) => (typeof data[key] === "string" ? (data[key] as string).trim() : "");
+          const jobRef = app.job_id ?? (app as unknown as { position?: string | null }).position ?? null;
+          const position = jobRef ? jobs.find((j) => j.id === jobRef)?.job_title ?? "Removed position" : "General application";
+          const years = val("years");
+          const facts: [string, string][] = [
+            ["Position", position],
+            ["Location", [val("city"), val("zip")].filter(Boolean).join(" ")],
+            ["Employment", EMPLOYMENT_LABELS[val("employment")] ?? val("employment")],
+            ["Preferred area", val("location")],
+            ["Availability", val("availability")],
+            [
+              "Cleaning experience",
+              [val("experience") === "yes" ? "Yes" : val("experience") === "no" ? "No" : "", years ? `${years} year${years === "1" ? "" : "s"}` : ""]
+                .filter(Boolean)
+                .join(" · "),
+            ],
+          ];
+          const answers: [string, string][] = [
+            ["Brief introduction", val("introduction")],
+            ["Why they want to join", val("motivation")],
+            ["Additional comments", val("comments")],
+          ];
+          return (
+            <article key={app.id} className="card" style={{ display: "grid", gap: 16 }}>
+              <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <strong style={{ fontSize: "1.15rem" }}>{app.applicant_name}</strong>
+                  <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: "0.92rem" }}>
+                    <a href={`mailto:${app.email}`} style={{ color: "var(--teal)" }}>{app.email}</a>
+                    {app.phone && (
+                      <a href={`tel:${app.phone.replace(/[^+\d]/g, "")}`} style={{ color: "var(--teal)" }}>{app.phone}</a>
+                    )}
+                  </div>
+                </div>
+                <div style={{ display: "grid", justifyItems: "end", gap: 6 }}>
+                  <span className={`badge badge-${app.status}`}>{app.status.replace("_", " ")}</span>
+                  {app.created_at && (
+                    <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                      Applied {new Date(app.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                  )}
+                </div>
+              </header>
+
+              <dl
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  gap: "12px 20px",
+                  margin: 0,
+                  padding: 14,
+                  borderRadius: 10,
+                  background: "var(--tint)",
+                }}
+              >
+                {facts.map(([label, value]) => (
+                  <div key={label}>
+                    <dt style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--muted)" }}>
+                      {label}
+                    </dt>
+                    <dd style={{ margin: "2px 0 0", fontWeight: 600 }}>{value || "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {answers.some(([, v]) => v) && (
+                <div style={{ display: "grid", gap: 12 }}>
+                  {answers
+                    .filter(([, v]) => v)
+                    .map(([label, value]) => (
+                      <div key={label}>
+                        <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--muted)" }}>{label}</div>
+                        <p style={{ margin: "2px 0 0", whiteSpace: "pre-line" }}>{value}</p>
+                      </div>
+                    ))}
+                </div>
+              )}
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(160px, 220px) minmax(200px, 1fr) auto",
+                  gap: 12,
+                  alignItems: "end",
+                  paddingTop: 14,
+                  borderTop: "1px solid var(--border)",
+                }}
+                className="application-actions"
+              >
+                <label>
+                  Status
+                  <select className="input" value={app.status} onChange={(e) => updateApp(app.id, e.target.value)}>
+                    {APPLICATION_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {st.charAt(0).toUpperCase() + st.slice(1).replace("_", " ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Internal notes (only admins see these)
+                  <input
+                    className="input"
+                    placeholder="e.g. Called on Monday, interview Friday 10am"
+                    value={notesDraft[app.id] ?? app.admin_notes ?? ""}
+                    onChange={(e) => setNotesDraft((prev) => ({ ...prev, [app.id]: e.target.value }))}
+                  />
+                </label>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button
                     type="button"
-                    className="btn"
-                    onClick={() => downloadResume(app.id)}
+                    className="btn btn-secondary"
+                    onClick={() => updateApp(app.id, app.status, notesDraft[app.id] ?? app.admin_notes)}
                   >
-                    Download CV
+                    Save Notes
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => deleteApplication(app.id)}
-                >
-                  Delete
-                </button>
+                  {app.resume_path && (
+                    <button type="button" className="btn" onClick={() => downloadResume(app.id)}>
+                      Download CV
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-danger" onClick={() => deleteApplication(app.id)}>
+                    Delete
+                  </button>
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
         {apps.length === 0 && <div className="card">No job applications found.</div>}
       </div>
     </section>

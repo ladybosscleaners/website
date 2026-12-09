@@ -251,3 +251,9 @@ textarea {
     padding: 20px 16px;
   }
 }
+
+@media (max-width: 760px) {
+  .application-actions {
+    grid-template-columns: 1fr !important;
+  }
+}
