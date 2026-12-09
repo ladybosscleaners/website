@@ -56,8 +56,13 @@ export function JobListingsSection({ onChanged, onOpenApplications }: JobsProps)
     setJobTitle(job.job_title);
     setDescription(job.description);
     setRequirementsText((job.requirements || []).join("\n"));
-    setEmploymentType(job.employment_type);
-    setLocation(job.location);
+    // Older jobs may have no employment type saved; start on the first option the dropdown shows.
+    setEmploymentType(
+      (EMPLOYMENT_TYPES as readonly string[]).includes(job.employment_type)
+        ? job.employment_type
+        : EMPLOYMENT_TYPES[0],
+    );
+    setLocation(job.location || "");
     setExperienceLevel(job.experience_level || "");
     setStatus(job.status);
     setIsPublished(job.is_published);
