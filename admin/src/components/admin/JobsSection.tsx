@@ -115,28 +115,12 @@ export function JobListingsSection({ onChanged, onOpenApplications }: JobsProps)
     onChanged();
   }
 
-  return (
-    <section>
-      <div className="toolbar">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            resetForm();
-            setShowForm(true);
-          }}
-        >
-          + New Job Listing
-        </button>
-      </div>
-
-      {message && <p role="alert">{message}</p>}
-
-      {showForm && (
+  function renderForm() {
+    return (
         <form
           className="card"
           onSubmit={handleSubmit}
-          style={{ display: "grid", gap: 14, marginBottom: 20 }}
+          style={editing ? { display: "grid", gap: 14, margin: 0, boxShadow: "none", border: 0, padding: 0 } : { display: "grid", gap: 14, marginBottom: 20 }}
         >
           <h3 style={{ margin: 0 }}>{editing ? "Edit Job Listing" : "Add Job Listing"}</h3>
           <div className="form-grid">
@@ -221,50 +205,70 @@ export function JobListingsSection({ onChanged, onOpenApplications }: JobsProps)
             </button>
           </div>
         </form>
-      )}
+    );
+  }
+
+  return (
+    <section>
+      <div className="toolbar">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            resetForm();
+            setShowForm(true);
+          }}
+        >
+          + New Job Listing
+        </button>
+      </div>
+
+      {message && <p role="alert">{message}</p>}
+
+      {showForm && !editing && renderForm()}
 
       <div style={{ display: "grid", gap: 14 }}>
         {jobs.map((job) => (
-          <article key={job.id} className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-              <div>
-                <strong>{job.job_title}</strong> · {job.employment_type} · {job.location}
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <span className={`badge badge-${job.status}`}>{job.status}</span>
-                {job.is_published && <span className="badge badge-approved">Published</span>}
-              </div>
-            </div>
-            <p>{job.description}</p>
-            <div className="toolbar" style={{ marginBottom: 0 }}>
-              <button type="button" className="btn btn-secondary" onClick={() => startEdit(job)}>
-                Edit
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => patchJob(job.id, { is_published: !job.is_published })}
-              >
-                {job.is_published ? "Unpublish" : "Publish"}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => patchJob(job.id, { status: "filled" })}
-              >
-                Mark Filled
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => onOpenApplications(job.id)}
-              >
-                View Applications
-              </button>
-              <button type="button" className="btn btn-danger" onClick={() => deleteJob(job.id)}>
-                Delete
-              </button>
-            </div>
+          <article key={job.id} className="card" style={editing?.id === job.id ? { outline: "2px solid var(--teal, #146780)" } : undefined}>
+            {editing?.id === job.id ? (
+              renderForm()
+            ) : (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <strong>{job.job_title}</strong>
+                    {[job.employment_type, job.location].filter(Boolean).map((part) => ` · ${part}`).join("")}
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <span className={`badge badge-${job.status}`}>{job.status}</span>
+                    {job.is_published && <span className="badge badge-approved">Published</span>}
+                  </div>
+                </div>
+                <p>{job.description}</p>
+                <div className="toolbar" style={{ marginBottom: 0 }}>
+                  <button type="button" className="btn btn-secondary" onClick={() => startEdit(job)}>
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => patchJob(job.id, { is_published: !job.is_published })}
+                  >
+                    {job.is_published ? "Unpublish" : "Publish"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => onOpenApplications(job.id)}
+                  >
+                    View Applications
+                  </button>
+                  <button type="button" className="btn btn-danger" onClick={() => deleteJob(job.id)}>
+                    Delete
+                  </button>
+                </div>
+              </>
+            )}
           </article>
         ))}
         {jobs.length === 0 && <div className="card">No job listings yet.</div>}

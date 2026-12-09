@@ -104,7 +104,7 @@ Built, deployed and partly verified. Still to test with the admin signed in:
 2. Add Testimonial with a photo: crop dialog (shapes, zoom, rotate), Publish with blank email.
 3. Testimonials: "ZZ Test Review DELETE" has 2 test photos. Show photos on website,
    Approve & Publish, check /testimonials/ gallery + lightbox, Hide photos, then Delete it.
-4. Job listings: edit/save (status dropdown has no Example), Mark Filled, View Applications.
+4. Job listings: Edit opens inside that job's card; save; View Applications (Mark Filled removed).
 5. Job applications: submit one on /careers/, then view/status/notes/delete in admin.
 6. Website Content and Media pages: create/edit/delete, upload/delete an image.
 7. Forgot password email: link should open /admin/login/ "Choose a New Password".
