@@ -358,3 +358,59 @@
   background: transparent;
   color: #0e4f62;
 }
+
+/* Photo pickers: a clear button + what was chosen (instead of the browser's file box) */
+.review-file-picker {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.review-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.review-photo-box label.review-file-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #9eaeb4;
+  border-radius: 8px;
+  background: #fff;
+  color: #142f41;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.review-photo-box label.review-file-button:hover {
+  border-color: #146780;
+  background: #f2f7f6;
+}
+
+.review-file-input:focus-visible + .review-file-button {
+  outline: 3px solid #146780;
+  outline-offset: 2px;
+}
+
+.review-file-input:disabled + .review-file-button {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.review-file-status {
+  min-width: 0;
+  color: #4a6470;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}

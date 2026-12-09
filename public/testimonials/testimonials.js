@@ -28,6 +28,10 @@ let selectedPhotos = [];
 let profilePhoto = null;
 let profileOriginal = null;
 const profileEdit = document.querySelector("#review-profile-edit");
+const profileButton = document.querySelector("#review-profile-button");
+const profileStatus = document.querySelector("#review-profile-status");
+const photosButton = document.querySelector("#review-photos-button");
+const photosStatus = document.querySelector("#review-photos-status");
 const profileInput = document.querySelector("#review-profile-photo");
 const profilePreview = document.querySelector("#review-profile-preview");
 const profileRemove = document.querySelector("#review-profile-remove");
@@ -262,6 +266,14 @@ for (const input of ratingInputs) {
 }
 
 function renderSelectedPhotos() {
+  const count = selectedPhotos.length;
+  if (photosStatus) {
+    photosStatus.textContent = count
+      ? `${count} photo${count === 1 ? "" : "s"} selected${count >= MAX_PHOTOS ? " (maximum)" : ""}`
+      : "No photos chosen";
+  }
+  if (photosButton) photosButton.textContent = count ? "Add more photos" : "Choose photos";
+  if (photoInput) photoInput.disabled = count >= MAX_PHOTOS;
   if (!photoList) return;
   for (const item of photoList.querySelectorAll("img")) URL.revokeObjectURL(item.src);
   clearElement(photoList);
@@ -316,6 +328,10 @@ function renderProfilePhoto() {
   }
   if (profileRemove) profileRemove.hidden = !profilePhoto;
   if (profileEdit) profileEdit.hidden = !profileOriginal;
+  if (profileButton) profileButton.textContent = profilePhoto ? "Change photo" : "Choose photo";
+  if (profileStatus) {
+    profileStatus.textContent = profilePhoto && profileOriginal ? `${profileOriginal.name} (cropped)` : "No photo chosen";
+  }
 }
 
 if (profileInput) {

@@ -117,7 +117,11 @@
                 <span id="review-profile-preview" class="review-profile-preview" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
                 </span>
-                <input id="review-profile-photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-describedby="review-profile-help">
+                <span class="review-file-picker">
+                  <input id="review-profile-photo" class="review-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-describedby="review-profile-status review-profile-help">
+                  <label for="review-profile-photo" id="review-profile-button" class="review-file-button">Choose photo</label>
+                  <span id="review-profile-status" class="review-file-status">No photo chosen</span>
+                </span>
                 <button id="review-profile-edit" class="review-text-button" type="button" hidden>Crop / edit</button>
                 <button id="review-profile-remove" class="review-text-button" type="button" hidden>Remove</button>
               </div>
@@ -125,7 +129,11 @@
             </div>
             <div class="review-photo-box">
               <label for="review-photos">Photos of the cleaning (optional)</label>
-              <input id="review-photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple aria-describedby="review-photos-help">
+              <span class="review-file-picker">
+                <input id="review-photos" class="review-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple aria-describedby="review-photos-status review-photos-help">
+                <label for="review-photos" id="review-photos-button" class="review-file-button">Choose photos</label>
+                <span id="review-photos-status" class="review-file-status">No photos chosen</span>
+              </span>
               <p id="review-photos-help" class="review-field-help">Add up to 6 photos (JPG, PNG or WebP). A moderator checks them before any appear on the website. Avoid photos that show people, house numbers or personal documents.</p>
               <ul id="review-photo-list" class="review-photo-list" aria-label="Selected photos"></ul>
             </div>
