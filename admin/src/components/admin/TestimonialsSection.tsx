@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 import { apiRequest } from "@/lib/api";
 import { CLEANING_SERVICES, Testimonial } from "@/types/admin";
 import { PhotoCropper } from "./PhotoCropper";
@@ -22,6 +24,8 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
   // Add / Edit form state
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const emailInput = useRef<HTMLInputElement>(null);
   const [customerLocation, setCustomerLocation] = useState("");
   const [serviceType, setServiceType] = useState<string>(CLEANING_SERVICES[0]);
   const [rating, setRating] = useState(5);
@@ -68,6 +72,7 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
     setEditing(null);
     setCustomerName("");
     setCustomerEmail("");
+    setEmailError("");
     setCustomerLocation("");
     setServiceType(CLEANING_SERVICES[0]);
     setRating(5);
@@ -176,6 +181,13 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
   async function submitForm(e: FormEvent, publishNow: boolean) {
     e.preventDefault();
     setMessage("");
+    const email = customerEmail.trim();
+    if (email && (email.length > 254 || !EMAIL_RE.test(email))) {
+      setEmailError("This email address isn't complete (for example name@gmail.com). Fix it or leave the box empty.");
+      emailInput.current?.focus();
+      return;
+    }
+    setEmailError("");
     const payload = {
       customer_name: customerName,
       customer_email: customerEmail,
@@ -295,12 +307,24 @@ export function TestimonialsSection({ mode, onDoneAdd, onChanged }: Props) {
             <label>
               Customer Email (private)
               <input
+                ref={emailInput}
                 className="input"
                 type="email"
                 maxLength={254}
                 value={customerEmail}
-                onChange={(e) => setCustomerEmail(e.target.value)}
+                aria-invalid={emailError ? true : undefined}
+                aria-describedby={emailError ? "customer-email-error" : undefined}
+                style={emailError ? { borderColor: "var(--danger)", boxShadow: "0 0 0 1px var(--danger)" } : undefined}
+                onChange={(e) => {
+                  setCustomerEmail(e.target.value);
+                  if (emailError) setEmailError("");
+                }}
               />
+              {emailError && (
+                <span id="customer-email-error" role="alert" style={{ color: "var(--danger)", fontSize: "0.85rem", fontWeight: 600 }}>
+                  {emailError}
+                </span>
+              )}
             </label>
             <label>
               Customer Location
