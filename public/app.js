@@ -79,3 +79,20 @@ if (gallery) {
     element.hidden = false;
   });
 }
+
+// Back-to-top button: appears after scrolling down about one screen.
+const toTop = document.createElement('button');
+toTop.type = 'button';
+toTop.className = 'to-top';
+toTop.setAttribute('aria-label', 'Back to top');
+toTop.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+toTop.addEventListener('click', () => {
+  // Smooth scrolling (and its reduced-motion opt-out) comes from style.css.
+  window.scrollTo({ top: 0 });
+  // Keyboard users continue from the top too, not from the hidden button.
+  document.querySelector('.brand')?.focus({ preventScroll: true });
+});
+const updateToTop = () => toTop.classList.toggle('visible', window.scrollY > window.innerHeight * 0.8);
+window.addEventListener('scroll', updateToTop, { passive: true });
+document.body.append(toTop);
+updateToTop();

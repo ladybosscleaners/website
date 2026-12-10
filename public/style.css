@@ -422,7 +422,7 @@ a.live-banner:focus-visible {
   footer {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    padding: 32px 5% 28px;
+    padding: 32px 5% calc(80px + env(safe-area-inset-bottom)); /* room for the back-to-top button */
   }
   footer > strong {
     display: flex;
@@ -453,5 +453,50 @@ a.live-banner:focus-visible {
   }
   footer > div a:active {
     color: #fac522;
+  }
+}
+
+/* Back-to-top button (added by app.js) */
+.to-top {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid #142f41;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px #142f4140;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+}
+.to-top.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.to-top:focus-visible {
+  outline: 3px solid #146780;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-top {
+    transition: none;
+  }
+}
+@media print {
+  .to-top {
+    display: none;
+  }
+}
+/* Tablets and small laptops: keep the last footer links clear of the button. */
+@media (min-width: 701px) and (max-width: 1400px) {
+  footer {
+    padding-bottom: 80px;
   }
 }
