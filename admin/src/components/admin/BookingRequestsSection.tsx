@@ -71,7 +71,7 @@ export function BookingRequestsSection({ onChanged }: { onChanged?: () => void }
     <section style={{ display: "grid", gap: 16 }}>
       <p style={{ margin: 0, color: "var(--muted)" }}>
         Requests from the &ldquo;Book a cleaning&rdquo; form on the website. Each one is also emailed to
-        ladybosscleaners300@gmail.com.
+        ladybosscleaners@outlook.com.
       </p>
       <div className="toolbar">
         <input

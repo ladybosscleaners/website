@@ -3,9 +3,9 @@
 import { supabaseRequest } from "/supabase.js";
 
 const NOTIFY_URL = "https://api.web3forms.com/submit";
-// Web3Forms access key for ladybosscleaners300@gmail.com. It is meant to be
+// Web3Forms access key for ladybosscleaners@outlook.com. It is meant to be
 // public: it can only send email to that one inbox. Empty = email turned off.
-const WEB3FORMS_KEY = "";
+const WEB3FORMS_KEY = "85e73abe-dc98-4fd8-a7c6-d3db1ec6b427";
 
 const form = document.querySelector("#booking form");
 
