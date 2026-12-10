@@ -9,9 +9,11 @@ import {
   JobListingsSection,
 } from "@/components/admin/JobsSection";
 import { WebsiteContentSection } from "@/components/admin/ContentAndMediaSection";
+import { BookingRequestsSection } from "@/components/admin/BookingRequestsSection";
 
 type SectionKey =
   | "dashboard"
+  | "bookings"
   | "testimonials"
   | "add-testimonial"
   | "jobs"
@@ -20,6 +22,7 @@ type SectionKey =
 
 const NAV_ITEMS: { key: SectionKey; label: string }[] = [
   { key: "dashboard", label: "Dashboard" },
+  { key: "bookings", label: "Booking Requests" },
   { key: "testimonials", label: "Testimonials" },
   { key: "add-testimonial", label: "Add Testimonial" },
   { key: "jobs", label: "Job Listings" },
@@ -125,6 +128,10 @@ export default function AdminDashboardPage() {
 
         {section === "dashboard" && stats && (
           <section className="stats-grid" aria-label="Dashboard overview">
+            <article className="card" style={{ cursor: "pointer" }} onClick={() => setSection("bookings")}>
+              <span>New Booking Requests</span>
+              <p className="stat-value">{stats.new_booking_requests ?? 0}</p>
+            </article>
             <article className="card">
               <span>Total Testimonials</span>
               <p className="stat-value">{stats.total_testimonials}</p>
@@ -169,6 +176,8 @@ export default function AdminDashboardPage() {
             }}
           />
         )}
+
+        {section === "bookings" && <BookingRequestsSection onChanged={loadStats} />}
 
         {section === "applications" && (
           <JobApplicationsSection initialJobId={selectedJobId} />

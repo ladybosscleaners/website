@@ -355,3 +355,22 @@ a.live-banner:focus-visible {
   border-radius: 10px;
 }
 
+
+/* Booking form result message */
+#booking output.booking-success,
+#booking output.booking-error {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+#booking output.booking-success {
+  background: #e3f3ea;
+  color: #14532d;
+  border: 1px solid #9fd3b3;
+}
+#booking output.booking-error {
+  background: #fbe9e9;
+  color: #9e2a2b;
+  border: 1px solid #e4b4b4;
+}

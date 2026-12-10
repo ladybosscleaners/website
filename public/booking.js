@@ -1,0 +1,88 @@
+// Homepage "Book a cleaning" form: saves the request to the database (shown in
+// the admin under Booking Requests) and emails it to the business via FormSubmit.
+import { supabaseRequest } from "/supabase.js";
+
+const NOTIFY_URL = "https://formsubmit.co/ajax/ladybosscleaners300@gmail.com";
+
+const form = document.querySelector("#booking form");
+
+function intOrNull(value) {
+  const n = Number.parseInt(String(value ?? "").trim(), 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+async function sendEmail(request) {
+  const response = await fetch(NOTIFY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      _subject: `New booking request: ${request.service} (${request.customer_name})`,
+      _template: "table",
+      _captcha: "false",
+      _replyto: request.email,
+      Service: request.service,
+      Name: request.customer_name,
+      Email: request.email,
+      Phone: request.phone,
+      Address: request.address,
+      "Area (sq ft)": request.area_sqft ?? "-",
+      Bedrooms: request.bedrooms ?? "-",
+      Bathrooms: request.bathrooms ?? "-",
+      Notes: request.notes || "-",
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`Email failed (${response.status})`);
+}
+
+if (form) {
+  const output = form.querySelector("output");
+  const button = form.querySelector("button");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+
+    // Spam trap: real visitors never see or fill this field.
+    if (String(data.get("_honey") || "").trim()) return;
+
+    const request = {
+      service: String(data.get("service") || ""),
+      customer_name: String(data.get("name") || "").trim(),
+      email: String(data.get("email") || "").trim(),
+      phone: String(data.get("phone") || "").trim(),
+      address: String(data.get("address") || "").trim(),
+      area_sqft: intOrNull(data.get("area")),
+      bedrooms: intOrNull(data.get("beds")),
+      bathrooms: intOrNull(data.get("baths")),
+      notes: String(data.get("notes") || "").trim() || null,
+      terms_consent: data.get("terms") === "on",
+    };
+
+    button.disabled = true;
+    const label = button.textContent;
+    button.textContent = "Sending...";
+    output.className = "";
+    output.textContent = "";
+
+    // Save and email at the same time; the request counts as received if
+    // either one works, so a hiccup in one never loses a booking.
+    const [saved, emailed] = await Promise.allSettled([
+      supabaseRequest("booking_requests", { data: request }),
+      sendEmail(request),
+    ]);
+
+    button.disabled = false;
+    button.textContent = label;
+
+    if (saved.status === "fulfilled" || emailed.status === "fulfilled") {
+      form.reset();
+      output.className = "booking-success";
+      output.textContent = `Thank you, ${request.customer_name.split(" ")[0]}! Your booking request has been sent. We'll contact you soon to confirm the time and price.`;
+    } else {
+      output.className = "booking-error";
+      output.textContent =
+        "Sorry, your request could not be sent. Please try again, or email us at ladybosscleaners300@gmail.com.";
+    }
+  });
+}

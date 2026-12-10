@@ -25,6 +25,7 @@ const JOB_STATUSES = ["draft", "open", "closed", "filled"];
 const EMPLOYMENT_TYPES = ["Full-time", "Part-time", "Contract", "Seasonal"];
 const APPLICATION_STATUSES = ["new", "under_review", "shortlisted", "interview", "selected", "rejected"];
 const MEDIA_BUCKETS = ["site-media", "testimonial-photos"];
+const BOOKING_STATUSES = ["new", "contacted", "booked", "completed", "cancelled"];
 
 type Json = Record<string, unknown>;
 type Route = { method: string; segments: string[]; query: URLSearchParams; body: unknown };
@@ -121,11 +122,14 @@ async function forgotPassword(body: Json) {
 // ---------- Stats ----------
 
 async function stats() {
-  const [t, j, a] = await Promise.all([
+  const [t, j, a, bk] = await Promise.all([
     supabase.from("testimonials").select("status, is_published"),
     supabase.from("job_listings").select("status, is_published"),
     supabase.from("job_applications").select("status"),
+    supabase.from("booking_requests").select("status"),
   ]);
+  // Booking counts are optional so the dashboard still loads if that table is unavailable.
+  const bRows = (bk.error ? [] : bk.data ?? []) as { status: string }[];
   const tRows = check(t) ?? [];
   const jRows = check(j) ?? [];
   const aRows = check(a) ?? [];
@@ -137,6 +141,8 @@ async function stats() {
     published_reviews: tRows.filter((r) => r.is_published === true).length,
     total_job_applications: aRows.length,
     active_job_listings: jRows.filter((r) => r.status === "open" && r.is_published).length,
+    new_booking_requests: bRows.filter((r) => r.status === "new").length,
+    total_booking_requests: bRows.length,
   };
 }
 
@@ -467,6 +473,38 @@ async function deleteJob(id: string) {
   return { deleted: true, id };
 }
 
+// ---------- Booking requests ----------
+
+async function listBookings(query: URLSearchParams) {
+  let q = supabase.from("booking_requests").select("*").order("created_at", { ascending: false });
+  const status = query.get("status");
+  if (status && BOOKING_STATUSES.includes(status)) q = q.eq("status", status);
+  let rows = (check(await q) ?? []) as Json[];
+  const search = query.get("search")?.trim().toLowerCase();
+  if (search) {
+    rows = rows.filter((r) =>
+      ["customer_name", "email", "phone", "address"].some((k) => str(r[k]).toLowerCase().includes(search)),
+    );
+  }
+  return { bookings: rows };
+}
+
+async function updateBooking(id: string, body: Json) {
+  const updates = pick(body, ["status", "admin_notes"]);
+  if ("status" in updates && !BOOKING_STATUSES.includes(str(updates.status))) {
+    fail(400, "Invalid booking status.");
+  }
+  const rows = check(await supabase.from("booking_requests").update(updates).eq("id", id).select());
+  if (!rows?.length) fail(404, "Booking request not found.");
+  return { booking: rows![0] };
+}
+
+async function deleteBooking(id: string) {
+  const rows = check(await supabase.from("booking_requests").delete().eq("id", id).select("id"));
+  if (!rows?.length) fail(404, "Booking request not found.");
+  return { deleted: true, id };
+}
+
 // ---------- Applications ----------
 
 async function listApplications(query: URLSearchParams) {
@@ -642,6 +680,11 @@ async function route({ method, segments, query, body }: Route): Promise<unknown>
       if (key === "POST 1") return createJob(json);
       if (key === "PATCH 2") return updateJob(b, json);
       if (key === "DELETE 2") return deleteJob(b);
+      break;
+    case "bookings":
+      if (key === "GET 1") return listBookings(query);
+      if (key === "PATCH 2") return updateBooking(b, json);
+      if (key === "DELETE 2") return deleteBooking(b);
       break;
     case "applications":
       if (key === "GET 1") return listApplications(query);

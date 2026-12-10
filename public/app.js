@@ -33,15 +33,7 @@ menu.onclick = () => {
   menu.setAttribute('aria-expanded', String(!open));
   document.querySelector('nav').classList.toggle('open', !open);
 };
-document.querySelectorAll('#booking form').forEach(form => {
-  form.onsubmit = event => {
-    event.preventDefault();
-    const data = new FormData(form);
-    const area = data.get('area');
-    const areaSummary = area ? ', ' + area + ' sq ft' : '';
-    form.querySelector('output').textContent = 'Demo request preview: ' + data.get('service') + ' at ' + data.get('address') + areaSummary + '. No appointment has been scheduled.';
-  };
-});
+// The booking form is handled by /booking.js.
 
 const gallery = document.querySelector('#see-the-difference');
 if (gallery) {

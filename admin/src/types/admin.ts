@@ -41,6 +41,26 @@ export interface DashboardStats {
   published_reviews: number;
   total_job_applications: number;
   active_job_listings: number;
+  new_booking_requests: number;
+  total_booking_requests: number;
+}
+
+export const BOOKING_STATUSES = ["new", "contacted", "booked", "completed", "cancelled"] as const;
+
+export interface BookingRequest {
+  id: string;
+  service: string;
+  customer_name: string;
+  email: string;
+  phone: string;
+  address: string;
+  area_sqft: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  notes: string | null;
+  status: (typeof BOOKING_STATUSES)[number];
+  admin_notes: string | null;
+  created_at: string;
 }
 
 export interface Testimonial {
