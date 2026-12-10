@@ -1,8 +1,11 @@
 // Homepage "Book a cleaning" form: saves the request to the database (shown in
-// the admin under Booking Requests) and emails it to the business via FormSubmit.
+// the admin under Booking Requests) and emails it to the business via Web3Forms.
 import { supabaseRequest } from "/supabase.js";
 
-const NOTIFY_URL = "https://formsubmit.co/ajax/ladybosscleaners300@gmail.com";
+const NOTIFY_URL = "https://api.web3forms.com/submit";
+// Web3Forms access key for ladybosscleaners300@gmail.com. It is meant to be
+// public: it can only send email to that one inbox. Empty = email turned off.
+const WEB3FORMS_KEY = "";
 
 const form = document.querySelector("#booking form");
 
@@ -12,16 +15,17 @@ function intOrNull(value) {
 }
 
 async function sendEmail(request, { wait = false } = {}) {
+  if (!WEB3FORMS_KEY) throw new Error("Email not configured");
   const response = await fetch(NOTIFY_URL, {
     method: "POST",
     // keepalive lets the email finish even if the visitor leaves the page.
     keepalive: !wait,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      _subject: `New booking request: ${request.service} (${request.customer_name})`,
-      _template: "table",
-      _captcha: "false",
-      _replyto: request.email,
+      access_key: WEB3FORMS_KEY,
+      subject: `New booking request: ${request.service} (${request.customer_name})`,
+      from_name: "Ladyboss Cleaners website",
+      replyto: request.email,
       Service: request.service,
       Name: request.customer_name,
       Email: request.email,
@@ -34,7 +38,8 @@ async function sendEmail(request, { wait = false } = {}) {
     }),
     ...(wait ? { signal: AbortSignal.timeout(60000) } : {}),
   });
-  if (!response.ok) throw new Error(`Email failed (${response.status})`);
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success === false) throw new Error(`Email failed (${response.status})`);
 }
 
 if (form) {
