@@ -418,7 +418,7 @@ export function JobApplicationsSection({ initialJobId }: { initialJobId?: string
                 <div style={{ display: "grid", gap: 4 }}>
                   <strong style={{ fontSize: "1.15rem" }}>{app.applicant_name}</strong>
                   <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: "0.92rem" }}>
-                    <a href={`mailto:${app.email}`} style={{ color: "var(--teal)" }}>{app.email}</a>
+                    <a href={`mailto:${encodeURIComponent(app.email)}`} style={{ color: "var(--teal)" }}>{app.email}</a>
                     {app.phone && (
                       <a href={`tel:${app.phone.replace(/[^+\d]/g, "")}`} style={{ color: "var(--teal)" }}>{app.phone}</a>
                     )}

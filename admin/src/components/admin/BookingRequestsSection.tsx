@@ -105,7 +105,7 @@ export function BookingRequestsSection({ onChanged }: { onChanged?: () => void }
               <div style={{ display: "grid", gap: 4 }}>
                 <strong style={{ fontSize: "1.15rem" }}>{b.customer_name}</strong>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: "0.92rem" }}>
-                  <a href={`mailto:${b.email}`} style={{ color: "var(--teal)" }}>{b.email}</a>
+                  <a href={`mailto:${encodeURIComponent(b.email)}`} style={{ color: "var(--teal)" }}>{b.email}</a>
                   <a href={`tel:${b.phone.replace(/[^+\d]/g, "")}`} style={{ color: "var(--teal)" }}>{b.phone}</a>
                 </div>
               </div>

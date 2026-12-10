@@ -11,9 +11,11 @@ function intOrNull(value) {
   return Number.isFinite(n) ? n : null;
 }
 
-async function sendEmail(request) {
+async function sendEmail(request, { wait = false } = {}) {
   const response = await fetch(NOTIFY_URL, {
     method: "POST",
+    // keepalive lets the email finish even if the visitor leaves the page.
+    keepalive: !wait,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       _subject: `New booking request: ${request.service} (${request.customer_name})`,
@@ -30,7 +32,7 @@ async function sendEmail(request) {
       Bathrooms: request.bathrooms ?? "-",
       Notes: request.notes || "-",
     }),
-    signal: AbortSignal.timeout(15000),
+    ...(wait ? { signal: AbortSignal.timeout(60000) } : {}),
   });
   if (!response.ok) throw new Error(`Email failed (${response.status})`);
 }
@@ -65,17 +67,23 @@ if (form) {
     output.className = "";
     output.textContent = "";
 
-    // Save and email at the same time; the request counts as received if
-    // either one works, so a hiccup in one never loses a booking.
-    const [saved, emailed] = await Promise.allSettled([
-      supabaseRequest("booking_requests", { data: request }),
-      sendEmail(request),
-    ]);
+    // Save first. If that works, the email goes out in the background so a slow
+    // email service never keeps the visitor waiting. If saving fails, wait for
+    // the email instead, so the request still reaches the business.
+    let received = await supabaseRequest("booking_requests", { data: request }).then(
+      () => true,
+      () => false,
+    );
+    if (received) {
+      sendEmail(request).catch(() => undefined);
+    } else {
+      received = await sendEmail(request, { wait: true }).then(() => true, () => false);
+    }
 
     button.disabled = false;
     button.textContent = label;
 
-    if (saved.status === "fulfilled" || emailed.status === "fulfilled") {
+    if (received) {
       form.reset();
       output.className = "booking-success";
       output.textContent = `Thank you, ${request.customer_name.split(" ")[0]}! Your booking request has been sent. We'll contact you soon to confirm the time and price.`;
