@@ -179,9 +179,10 @@ async function syncWebsiteContent() {
     if (!item || typeof item.section_key !== "string") continue;
 
     if (item.section_key === "homepage-announcement" && item.description) {
-      const banner = document.createElement("div");
+      // The whole banner is a link to the booking form.
+      const banner = document.createElement("a");
       banner.className = "live-banner";
-      banner.setAttribute("role", "status");
+      banner.href = document.querySelector("#booking") ? "#booking" : "/#booking";
       const strong = document.createElement("strong");
       strong.textContent = item.title ? `${item.title}: ` : "";
       const text = document.createElement("span");
@@ -196,7 +197,10 @@ async function syncWebsiteContent() {
         banner.classList.add("has-image");
         banner.append(img);
       }
-      banner.append(words);
+      const cta = document.createElement("span");
+      cta.className = "live-banner-cta";
+      cta.textContent = "Book now \u2192";
+      banner.append(words, cta);
       main.prepend(banner);
     } else if (item.section_key === "hero-summary" && item.description) {
       const heroP = main.querySelector(".hero article p");

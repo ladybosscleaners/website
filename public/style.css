@@ -192,8 +192,42 @@
   border: 1px solid #c59913;
   color: #142f41;
 }
+a.live-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+a.live-banner:hover {
+  background: #ffefb8;
+  box-shadow: 0 6px 16px #142f411a;
+}
+a.live-banner:focus-visible {
+  outline: 3px solid #146780;
+  outline-offset: 3px;
+}
 .live-banner p {
   margin: 0;
+  flex: 1;
+}
+.live-banner-cta {
+  flex: none;
+  padding: 9px 16px;
+  border-radius: 30px;
+  background: #fac522;
+  color: #172e3b;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  a.live-banner {
+    flex-wrap: wrap;
+  }
+  .live-banner-cta {
+    padding: 7px 13px;
+    font-size: 0.9rem;
+  }
 }
 .live-banner.has-image {
   display: flex;
