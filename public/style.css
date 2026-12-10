@@ -417,7 +417,7 @@ a.live-banner:focus-visible {
   }
 }
 
-/* Phone footer: logo on top, links in two even columns, legal links last. */
+/* Phone footer: logo on top, links in two even columns. */
 @media (max-width: 700px) {
   footer {
     grid-template-columns: minmax(0, 1fr);
@@ -453,13 +453,5 @@ a.live-banner:focus-visible {
   }
   footer > div a:active {
     color: #fac522;
-  }
-  footer > div a[href="/careers/"] {
-    grid-column: 1 / -1;
-  }
-  footer > div a[href="/privacy-policy/"],
-  footer > div a[href="/terms-and-conditions/"] {
-    color: #b9cdd7;
-    font-size: 0.9rem;
   }
 }
