@@ -21,10 +21,10 @@ function joinImage(url: string, fit: ImageFit): string | null {
 const BANNER_KEY = "homepage-announcement";
 
 function SitePreview({
-  isBanner, title, description, imageUrl, fit, width, imageWidth,
+  isBanner, title, description, imageUrl, fit, width, imageWidth, phone,
 }: {
   isBanner: boolean; title: string; description: string; imageUrl: string;
-  fit: ImageFit; width: number; imageWidth: number;
+  fit: ImageFit; width: number; imageWidth: number; phone: boolean;
 }) {
   const img = imageUrl ? (
     <img
@@ -46,22 +46,31 @@ function SitePreview({
     return (
       <div
         style={{
-          width, maxWidth: "100%", display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
+          width, maxWidth: phone ? "100%" : undefined, display: "flex", flexWrap: phone ? "wrap" : "nowrap",
+          alignItems: "center", gap: 12, padding: "10px 14px",
           borderRadius: 12, background: "#fff6d7", border: "1px solid #c59913", color: "#142f41", fontSize: "0.8rem",
         }}
       >
         {img}
-        <p style={{ margin: 0 }}>
+        <p style={{ margin: 0, flex: 1, minWidth: 0 }}>
           <strong>{title ? `${title}: ` : ""}</strong>
           {words}
         </p>
+        <span
+          style={{
+            flex: phone ? "1 0 100%" : "none", padding: "7px 13px", borderRadius: 30, textAlign: "center",
+            background: "#fac522", color: "#172e3b", fontWeight: 700, whiteSpace: "nowrap",
+          }}
+        >
+          Book now {"\u2192"}
+        </span>
       </div>
     );
   }
   return (
     <div
       style={{
-        width, maxWidth: "100%", padding: 14, borderRadius: 16, background: "#fff",
+        width, maxWidth: phone ? "100%" : undefined, padding: 14, borderRadius: 16, background: "#fff",
         border: "1px solid #dadbd1", color: "#142f41", fontSize: "0.8rem",
       }}
     >
@@ -371,10 +380,11 @@ export function WebsiteContentSection() {
               ["Desktop", sectionKey.trim() === BANNER_KEY ? 560 : 400, 160],
               ["Phone", 300, 96],
             ] as [string, number, number][]).map(([label, width, imageWidth]) => (
-              <div key={label} style={{ display: "grid", gap: 6 }}>
+              <div key={label} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, maxWidth: "100%" }}>
                 <span style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--muted)" }}>
                   {label}
                 </span>
+                <div className={label === "Desktop" ? "desktop-preview" : undefined}>
                 <SitePreview
                   isBanner={sectionKey.trim() === BANNER_KEY}
                   title={title}
@@ -383,7 +393,9 @@ export function WebsiteContentSection() {
                   fit={imageFit}
                   width={width}
                   imageWidth={imageWidth}
+                  phone={label === "Phone"}
                 />
+                </div>
               </div>
             ))}
           </div>

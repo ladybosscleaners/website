@@ -36,6 +36,7 @@ export default function AdminDashboardPage() {
   const [section, setSection] = useState<SectionKey>("dashboard");
   const [selectedJobId, setSelectedJobId] = useState<string | undefined>(undefined);
   const [loadError, setLoadError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const loadStats = useCallback(async () => {
     const s = await apiRequest<DashboardStats>("/api/admin/stats");
@@ -93,6 +94,17 @@ export default function AdminDashboardPage() {
           <small>Private Admin Portal</small>
         </div>
 
+        <button
+          type="button"
+          className="admin-menu-button"
+          aria-expanded={menuOpen}
+          aria-controls="admin-nav"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? "Close" : "Menu"}
+        </button>
+
+        <nav id="admin-nav" className={`admin-nav ${menuOpen ? "open" : ""}`}>
         {NAV_ITEMS.map((item) => (
           <button
             key={item.key}
@@ -101,6 +113,8 @@ export default function AdminDashboardPage() {
             onClick={() => {
               if (item.key !== "applications") setSelectedJobId(undefined);
               setSection(item.key);
+              setMenuOpen(false);
+              window.scrollTo(0, 0);
             }}
           >
             {item.label}
@@ -114,6 +128,7 @@ export default function AdminDashboardPage() {
         >
           Logout
         </button>
+        </nav>
       </aside>
 
       <main className="admin-main">

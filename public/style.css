@@ -221,12 +221,21 @@ a.live-banner:focus-visible {
   white-space: nowrap;
 }
 @media (max-width: 700px) {
+  /* Phone: picture and text side by side, full-width button underneath. */
   a.live-banner {
     flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+  }
+  .live-banner p {
+    min-width: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
   .live-banner-cta {
-    padding: 7px 13px;
-    font-size: 0.9rem;
+    flex: 1 0 100%;
+    padding: 10px 16px;
+    text-align: center;
   }
 }
 .live-banner.has-image {
@@ -373,4 +382,37 @@ a.live-banner:focus-visible {
   background: #fbe9e9;
   color: #9e2a2b;
   border: 1px solid #e4b4b4;
+}
+
+/* Narrow phones: keep logo, Menu and "Book a clean" on one line. */
+@media (max-width: 400px) {
+  body > header {
+    gap: 6px;
+    padding: 12px 4%;
+  }
+  body > header .brand {
+    gap: 7px;
+    font-size: 14px;
+  }
+  body > header .brand-video {
+    width: 36px;
+  }
+  body > header .button,
+  body > header #menu {
+    padding: 10px 12px;
+    font-size: 0.88rem;
+  }
+}
+@media (max-width: 340px) {
+  body > header .brand {
+    font-size: 13px;
+  }
+  body > header .brand-video {
+    width: 30px;
+  }
+  body > header .button,
+  body > header #menu {
+    padding: 10px 9px;
+    font-size: 0.8rem;
+  }
 }
